@@ -288,19 +288,19 @@ export function matchMany(
         const n = token.replace(/ا+/g, "ا");
         out.add(n);
         // Idgham / Iqlab: Nun Saakin dropped or converted to Meem
-        if (n.length >= 2 && n.endsWith("ن")) {
+        if (n.length >= 3 && n.endsWith("ن")) {
           out.add(n.slice(0, -1));
           out.add(n.slice(0, -1) + "م");
         }
         // Wasl: drop final vowel before next word (ا, ي, و, ى)
-        if (n.length >= 2 && (n.endsWith("ا") || n.endsWith("ي") || n.endsWith("و") || n.endsWith("ى"))) {
+        if (n.length >= 3 && (n.endsWith("ا") || n.endsWith("ي") || n.endsWith("و") || n.endsWith("ى"))) {
           out.add(n.slice(0, -1));
         }
         if (n === "ولا") {
           out.add("وال");
           out.add("ول");
         }
-        return Array.from(out).filter((p) => p.length > 0);
+        return Array.from(out).filter((p) => p.length >= 2 || (token.length === 1 && p.length === 1));
       };
 
       const formsA = formsAt(r);
@@ -313,6 +313,7 @@ export function matchMany(
         for (const pref of prefixes) {
           if (w.startsWith(pref) && w.length > pref.length) {
             const rest = w.slice(pref.length);
+            if (rest.length < 2) continue;
             // Check if rest matches token r2 directly
             if (matches(r2, rest)) {
               matchedTwo = true;
@@ -396,48 +397,7 @@ export function matchMany(
       }
     }
 
-    // 6. Fast Recitation 1-Token Lookahead (حدر):
-    // In fast recitation, a speech recognizer frequently elides or omits unstressed particles
-    // (e.g. "على" in "على صراط", or "و", "ف", "في", "من", "ما", "ان", "لا", "يا"), or a fast elision skips 1 word.
-    // If w matches token rNext (r + 1), and either the next heard word confirms alignment or token r is a particle:
-    const rNext = skipEmpty(expectedNormalized, r + 1);
-    if (rNext < expectedNormalized.length) {
-      const isRParticle = (idx: number): boolean => {
-        const text = expectedNormalized[idx] || "";
-        return (
-          text.length <= 3 ||
-          ["علي", "على", "في", "من", "ما", "ان", "لا", "يا", "ثم", "بل", "اذ", "قد", "عن", "انما", "كان", "هم", "هو"].includes(text)
-        );
-      };
-
-      if (matches(rNext, w)) {
-        const rNextNext = skipEmpty(expectedNormalized, rNext + 1);
-        const nextConfirms =
-          i + 1 < heardWords.length &&
-          (matches(rNextNext, heardWords[i + 1]) ||
-            (i + 2 < heardWords.length && matches(rNextNext, heardWords[i + 1] + heardWords[i + 2])));
-
-        if (nextConfirms || isRParticle(r)) {
-          r = skipEmpty(expectedNormalized, rNext + 1);
-          i++;
-          continue;
-        }
-      }
-
-      // Check 2-token particle lookahead (e.g. "و" + "ما" or "ان" + "لا" omitted in fast recitation)
-      const rNext2 = skipEmpty(expectedNormalized, rNext + 1);
-      if (rNext2 < expectedNormalized.length && matches(rNext2, w)) {
-        const rNext3 = skipEmpty(expectedNormalized, rNext2 + 1);
-        const nextConfirms2 = i + 1 < heardWords.length && matches(rNext3, heardWords[i + 1]);
-        if (nextConfirms2 || (isRParticle(r) && isRParticle(rNext))) {
-          r = skipEmpty(expectedNormalized, rNext2 + 1);
-          i++;
-          continue;
-        }
-      }
-    }
-
-    // 7. Full History Rolling Buffer Check:
+    // 6. Full History Rolling Buffer Check:
     // In continuous speech recognition, heardWords can be a long rolling buffer of the entire recitation session.
     // Check if w was already matched in ANY previous token (0 to r - 1).
     // If it was already matched earlier in the sequence, skip it cleanly WITHOUT flagging as a mistake!

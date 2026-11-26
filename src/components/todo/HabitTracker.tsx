@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import Link from 'next/link';
 
 interface HabitItem {
   id: string;
@@ -95,6 +96,7 @@ export default function HabitTracker() {
   const [habits, setHabits] = useState<HabitItem[]>(INITIAL_DEFAULT_HABITS);
   const [newHabitTitle, setNewHabitTitle] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [expandedHabits, setExpandedHabits] = useState<Record<string, boolean>>({});
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const gridContainerRef = useRef<HTMLDivElement>(null);
@@ -231,6 +233,7 @@ export default function HabitTracker() {
     const updated = [...habits, newHabit];
     setHabits(updated);
     saveData(updated);
+    setExpandedHabits((prev) => ({ ...prev, [newHabit.id]: true }));
     setNewHabitTitle('');
     setShowAddModal(false);
     showToast('Habit added & saved');
@@ -549,167 +552,195 @@ export default function HabitTracker() {
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-95 text-white text-xs font-bold transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 active:scale-95 text-white text-xs font-semibold tracking-wide transition-all cursor-pointer shadow-xs"
             >
-              <span>+</span>
-              <span>Add Habit</span>
+              + Add Habit
             </button>
+
+            <Link
+              href="/habits/records"
+              className="px-4 py-2 rounded-xl bg-[#faf8f3] hover:bg-[#efe9d8] active:scale-95 text-[#143323] border border-[#d6cbaf] text-xs font-semibold tracking-wide transition-all cursor-pointer shadow-2xs"
+            >
+              Prev Month Records
+            </Link>
           </div>
         </div>
 
-        {/* ================= 31-DAY HABIT MATRIX ================= */}
-        <div className="relative">
-          {/* Mobile scroll hint */}
-          <div className="flex sm:hidden items-center justify-between text-xs text-[#527060] font-medium mb-2 px-1">
-            <span>Swipe horizontally to view days 1–{daysInMonth}</span>
-            {isCurrentMonth && (
-              <span className="font-bold text-emerald-800">Today: Day {currentDayNum}</span>
-            )}
-          </div>
+        {/* ================= HABITS CARD + DROPDOWN LIST (NO HORIZONTAL SCROLL) ================= */}
+        <div className="space-y-3">
+          {habits.length > 0 && (
+            <div className="flex items-center justify-between text-xs text-[#527060] font-medium px-0.5">
+              <span>Select a habit to view or update its {daysInMonth}-day log</span>
+              <button
+                type="button"
+                onClick={() => {
+                  const anyOpen = habits.some((h) => expandedHabits[h.id]);
+                  if (anyOpen) {
+                    setExpandedHabits({});
+                  } else {
+                    const allOpen: Record<string, boolean> = {};
+                    habits.forEach((h) => {
+                      allOpen[h.id] = true;
+                    });
+                    setExpandedHabits(allOpen);
+                  }
+                }}
+                className="font-semibold text-emerald-800 hover:text-emerald-950 transition-colors cursor-pointer"
+              >
+                {habits.some((h) => expandedHabits[h.id]) ? 'Collapse All' : 'Expand All'}
+              </button>
+            </div>
+          )}
 
-          {/* Scrollable Table Container with Solid Sticky Habit Column */}
-          <div
-            ref={gridContainerRef}
-            className="w-full overflow-x-auto border border-[#ded5c0] rounded-2xl shadow-xs bg-white scroll-smooth relative"
-            style={{ WebkitOverflowScrolling: 'touch' }}
-          >
-            <table className="border-collapse w-full" style={{ minWidth: 'max-content' }}>
-              <thead>
-                <tr className="bg-[#faf8f3] text-[#143323] border-b border-[#ded5c0]">
-                  {/* Sticky 'HABITS' Column with explicit minWidth so it never collapses */}
-                  <th
-                    className="sticky left-0 z-30 bg-[#faf8f3] border-r border-[#ded5c0] px-4 py-3 text-left text-xs sm:text-sm font-bold tracking-wider uppercase text-[#143323] shadow-[4px_0_10px_rgba(0,0,0,0.04)]"
-                    style={{ minWidth: '210px', width: '230px' }}
-                  >
-                    Habits
-                  </th>
+          {habits.map((habit) => {
+            const doneDaysCount = daysArray.filter(({ day }) => habit.checks[day]).length;
+            const habitPct = Math.round((doneDaysCount / daysInMonth) * 100);
+            const isExpanded = Boolean(expandedHabits[habit.id]);
+            const isTodayChecked = isCurrentMonth && Boolean(habit.checks[currentDayNum]);
 
-                  {/* Days 1 to daysInMonth */}
-                  {daysArray.map(({ day, weekday }) => {
-                    const isTodayCell = isCurrentMonth && day === currentDayNum;
-                    return (
-                      <th
-                        key={day}
-                        style={{ minWidth: '44px', width: '44px' }}
-                        className={`border-r border-[#ede7d8] last:border-r-0 text-center py-2.5 ${
-                          isTodayCell
-                            ? 'bg-emerald-700 text-white'
-                            : 'bg-[#faf8f3] text-[#143323]'
+            return (
+              <div
+                key={habit.id}
+                className={`rounded-2xl border transition-all bg-[#fdfcf9] overflow-hidden ${
+                  isExpanded
+                    ? 'border-emerald-700/35 shadow-sm bg-white'
+                    : 'border-[#e5dec9] hover:border-[#cfc3a6] shadow-2xs'
+                }`}
+              >
+                {/* Card Header (Click to toggle dropdown) */}
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() =>
+                    setExpandedHabits((prev) => ({
+                      ...prev,
+                      [habit.id]: !prev[habit.id],
+                    }))
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setExpandedHabits((prev) => ({
+                        ...prev,
+                        [habit.id]: !prev[habit.id],
+                      }));
+                    }
+                  }}
+                  className="w-full px-4 py-3.5 flex items-center justify-between gap-3 cursor-pointer select-none hover:bg-[#faf7ef] transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    {/* Quick Today Check Button */}
+                    {isCurrentMonth && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleCell(habit.id, currentDayNum);
+                        }}
+                        title={`Mark Day ${currentDayNum}`}
+                        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all active:scale-90 cursor-pointer ${
+                          isTodayChecked
+                            ? 'bg-emerald-700 text-white shadow-xs'
+                            : 'border-2 border-emerald-700/60 bg-white hover:border-emerald-700 text-transparent'
                         }`}
                       >
-                        <div className="flex flex-col items-center justify-center leading-tight">
-                          <span
-                            className={`text-[9px] font-bold uppercase ${
-                              isTodayCell ? 'text-emerald-100' : 'text-[#8e8574]'
-                            }`}
-                          >
-                            {weekday}
-                          </span>
-                          <span className="text-xs sm:text-sm font-extrabold mt-0.5">{day}</span>
-                        </div>
-                      </th>
-                    );
-                  })}
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.8" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                      </button>
+                    )}
 
-                  {/* Done Column */}
-                  <th
-                    style={{ minWidth: '68px', width: '68px' }}
-                    className="border-l border-[#ded5c0] bg-[#faf8f3] text-center font-bold text-xs uppercase tracking-wider text-[#143323] px-2 py-2.5"
-                  >
-                    Done
-                  </th>
-                </tr>
-              </thead>
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-sm text-[#112a1d] truncate">
+                          {habit.title}
+                        </span>
+                        <span
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded-md shrink-0 ${
+                            habitPct >= 70
+                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              : 'bg-[#f4efe3] text-[#527060]'
+                          }`}
+                        >
+                          {doneDaysCount}/{daysInMonth} · {habitPct}%
+                        </span>
+                      </div>
 
-              <tbody className="divide-y divide-[#ede7d8]">
-                {habits.map((habit) => {
-                  const doneDaysCount = daysArray.filter(({ day }) => habit.checks[day]).length;
-                  const habitPct = Math.round((doneDaysCount / daysInMonth) * 100);
+                      {/* Subtle inline progress bar */}
+                      <div className="w-full h-1.5 bg-[#ede5d1] rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            habitPct >= 70 ? 'bg-emerald-700' : 'bg-emerald-600/75'
+                          }`}
+                          style={{ width: `${Math.min(100, habitPct)}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
 
-                  return (
-                    <tr
-                      key={habit.id}
-                      className="bg-white hover:bg-[#fcfaf5] transition-colors group"
+                  {/* Right Actions: Delete & Dropdown Chevron */}
+                  <div className="flex items-center gap-1.5 shrink-0 pl-1">
+                    <button
+                      type="button"
+                      onClick={(e) => handleDeleteHabit(habit.id, e)}
+                      className="w-7 h-7 rounded-lg flex items-center justify-center text-[#8e8574] hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                      title="Delete habit"
                     >
-                      {/* Sticky Habit Name Column */}
-                      <td
-                        style={{ minWidth: '210px', width: '230px' }}
-                        className="sticky left-0 z-20 bg-white group-hover:bg-[#fcfaf5] border-r border-[#ded5c0] px-4 py-3 text-xs sm:text-sm font-semibold text-[#112a1d] shadow-[4px_0_10px_rgba(0,0,0,0.04)]"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className="truncate leading-snug text-[#112a1d]"
-                            style={{ maxWidth: '165px' }}
-                            title={habit.title}
-                          >
-                            {habit.title}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={(e) => handleDeleteHabit(habit.id, e)}
-                            className="w-6 h-6 rounded-md flex items-center justify-center text-[#8e8574] hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0 cursor-pointer"
-                            title="Delete habit"
-                          >
-                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                          </button>
-                        </div>
-                      </td>
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
 
-                      {/* 1..31 Checkable Cells */}
+                    <div
+                      className={`w-7 h-7 rounded-lg flex items-center justify-center text-[#527060] bg-[#f6f2e8] border border-[#e5dec9] transition-transform duration-200 ${
+                        isExpanded ? 'rotate-180 bg-emerald-50 text-emerald-800 border-emerald-200' : ''
+                      }`}
+                    >
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Dropdown Multi-Row Days Grid (10 columns = 3 rows, fits mobile without horizontal scroll) */}
+                {isExpanded && (
+                  <div className="px-4 pb-4 pt-3 border-t border-[#ede7d8] bg-[#faf8f2]">
+                    <div className="grid grid-cols-10 gap-1.5 sm:gap-2">
                       {daysArray.map(({ day }) => {
                         const isChecked = Boolean(habit.checks[day]);
                         const isTodayCell = isCurrentMonth && day === currentDayNum;
 
                         return (
-                          <td
+                          <button
                             key={day}
+                            type="button"
                             onClick={() => handleToggleCell(habit.id, day)}
-                            style={{ minWidth: '44px', width: '44px', height: '50px' }}
-                            className={`border-r border-[#ede7d8] last:border-r-0 text-center cursor-pointer select-none transition-colors p-0 ${
-                              isTodayCell ? 'bg-emerald-50/60' : ''
-                            } hover:bg-emerald-50`}
+                            title={`Day ${day}${isTodayCell ? ' (Today)' : ''}`}
+                            className={`aspect-square w-full max-w-[34px] mx-auto rounded-full flex items-center justify-center text-[11px] font-semibold transition-all active:scale-90 cursor-pointer select-none ${
+                              isChecked
+                                ? 'bg-emerald-700 text-white shadow-xs'
+                                : isTodayCell
+                                ? 'border-2 border-emerald-700 bg-white text-emerald-900 font-bold'
+                                : 'border border-[#d8ceb4] bg-white text-[#527060] hover:border-emerald-700'
+                            }`}
                           >
-                            <div className="w-full h-full flex items-center justify-center">
-                              {isChecked ? (
-                                <div className="w-7 h-7 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-xs transition-transform active:scale-90">
-                                  ✓
-                                </div>
-                              ) : (
-                                <div
-                                  className={`w-6 h-6 rounded-xl border-2 transition-all ${
-                                    isTodayCell
-                                      ? 'border-emerald-500 bg-white ring-2 ring-emerald-200'
-                                      : 'border-[#d6cbaf] bg-white hover:border-emerald-600'
-                                  }`}
-                                />
-                              )}
-                            </div>
-                          </td>
+                            {isChecked ? (
+                              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.8" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                              </svg>
+                            ) : (
+                              day
+                            )}
+                          </button>
                         );
                       })}
-
-                      {/* Done Summary Column */}
-                      <td
-                        style={{ minWidth: '68px', width: '68px' }}
-                        className="border-l border-[#ded5c0] text-center bg-[#faf8f3] px-2 py-2"
-                      >
-                        <div className="flex flex-col items-center justify-center">
-                          <span className="leading-tight text-xs sm:text-sm font-bold text-[#143323]">
-                            {doneDaysCount}
-                          </span>
-                          <span className="text-[10px] text-[#527060] leading-none font-semibold mt-0.5">
-                            {habitPct}%
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
 
         {/* ================= BOTTOM MONTHLY CONSISTENCY BAR ================= */}
