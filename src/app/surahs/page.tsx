@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SURAHS_META } from "@/lib/quran/data";
 import { SurahListItem } from "@/components/common/SurahListItem";
+import { VoiceSearchBar } from "@/components/common/VoiceSearchBar";
 import { normalizeArabic } from "@/lib/quran/normalize";
 
 function normalizeEnglishSearch(str: string): string {
@@ -170,39 +171,14 @@ export default function SurahsPage() {
         </span>
       </div>
 
-      {/* Search Input Box */}
-      <div className="relative">
-        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-700/70">
-          <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-          </svg>
-        </div>
-
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Search Surah or Ayah (e.g. Surah Yaseen ayat 33, 36:33)..."
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck="false"
-          className="w-full pl-10 pr-10 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl bg-white border border-[#ded5c0] focus:border-emerald-600 text-sm sm:text-base text-[#112a1d] placeholder-[#6b8b7a] focus:outline-none focus:ring-1 focus:ring-emerald-600 shadow-[0_2px_10px_rgba(20,50,30,0.05)] transition-all"
-        />
-
-        {query && (
-          <button
-            onClick={() => setQuery("")}
-            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-emerald-700/60 hover:text-emerald-950 transition-colors cursor-pointer"
-            title="Clear search"
-            aria-label="Clear search"
-          >
-            <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        )}
-      </div>
+      {/* Search Input Box with Voice Search */}
+      <VoiceSearchBar
+        query={query}
+        onQueryChange={setQuery}
+        onKeyDown={handleKeyDown}
+        placeholder="Search Surah or Ayah (e.g. Surah Yaseen ayat 33, 36:33)..."
+        buildHref={(s, a) => `/recite/${s}${a ? `?ayah=${a}` : ""}`}
+      />
 
       {/* Direct Ayah Match Banner when user searches for a specific Ayah */}
       {ayahNumber !== null && filteredSurahs.length > 0 && (

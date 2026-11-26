@@ -4,6 +4,7 @@ import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import { SurahListItem } from "@/components/common/SurahListItem";
 import { DirectAyahMatchBanner } from "@/components/common/DirectAyahMatchBanner";
+import { VoiceSearchBar } from "@/components/common/VoiceSearchBar";
 import { filterSurahsByQuery } from "@/lib/quran/surahSearch";
 import { getAllSavedTajweedPdfs } from "@/lib/storage/tajweedStorage";
 import { useStreakTracker, StreakNotificationToast } from "@/lib/quran/streakTracker";
@@ -149,33 +150,14 @@ export function TajweedIndexClient() {
         </div>
       )}
 
-      {/* Search Input Box */}
-      <div className="relative">
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search Surah or Ayah (e.g. Surat mulk ayat 5, 36:33)..."
-          className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-white border border-[#ded5c0] focus:border-teal-600 focus:outline-none text-xs sm:text-sm text-[#112a1d] placeholder-[#859f90] shadow-2xs transition-colors"
-        />
-        <svg
-          className="w-4 h-4 text-[#859f90] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-        </svg>
-        {query && (
-          <button
-            onClick={() => setQuery("")}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#859f90] hover:text-[#112a1d] p-1 cursor-pointer"
-          >
-            ✕
-          </button>
-        )}
-      </div>
+      {/* Search Input Box with Voice Search */}
+      <VoiceSearchBar
+        query={query}
+        onQueryChange={setQuery}
+        placeholder="Search Surah or Ayah (e.g. Surat mulk ayat 5, 36:33)..."
+        buildHref={(s, a) => `/tajweed?surah=${s}${a ? `&ayah=${a}` : ""}`}
+        focusRingClass="focus:border-teal-600 focus:ring-teal-600"
+      />
 
       {/* Direct Ayah Match Banner */}
       <DirectAyahMatchBanner

@@ -70,15 +70,18 @@ self.onmessage = async (e) => {
       self.postMessage({ type: "ready" });
     } else if (msg.type === "transcribe") {
       if (!asr) { self.postMessage({ type: "error", message: "Model ready nahi hai." }); return; }
-      const out = await asr(msg.audio, {
-        language: "arabic",
+      const opts = {
         task: "transcribe",
         return_timestamps: false,
         max_new_tokens: 30,
         num_beams: 1,
         temperature: 0.0,
         repetition_penalty: 1.2,
-      });
+      };
+      if (msg.language !== "auto") {
+        opts.language = msg.language || "arabic";
+      }
+      const out = await asr(msg.audio, opts);
       let text = (out && out.text) || "";
       const trimmed = text.trim();
       if (HALLUCINATIONS.has(trimmed)) {

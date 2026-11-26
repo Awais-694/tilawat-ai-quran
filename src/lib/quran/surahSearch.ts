@@ -17,11 +17,17 @@ export function normalizeEnglishSearch(str: string): string {
     .replace(/yaseen/g, "yasin");
 }
 
+function normalizeDigits(str: string): string {
+  return str
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+}
+
 export function parseSurahAndAyahQuery(rawQuery: string): {
   surahQuery: string;
   ayahNumber: number | null;
 } {
-  const trimmed = rawQuery.trim();
+  const trimmed = normalizeDigits(rawQuery).trim();
   if (!trimmed) return { surahQuery: "", ayahNumber: null };
 
   // 1. Check "36:33" or "36/33" or "36-33"
@@ -33,15 +39,16 @@ export function parseSurahAndAyahQuery(rawQuery: string): {
     };
   }
 
-  // 2. Check explicit "ayat/ayah/verse [no/number/#] N" anywhere in the string
+  // 2. Check explicit "ayat/ayah/verse/آية [no/number/#] N" anywhere in the string
   const explicitAyahMatch = trimmed.match(
-    /\b(?:ayat|ayah|aayat|aya|verse|ayat\s*no\.?|ayah\s*no\.?|ayat\s*number|ayah\s*number|no\.?|number|#)\s*(?:no\.?|number|#|:|-)?\s*(\d{1,3})\b/i
+    /(?:\b(?:ayat|ayah|aayat|aya|verse|ayat\s*no\.?|ayah\s*no\.?|ayat\s*number|ayah\s*number|no\.?|number|#)|(?:آية|آيت|اية|ايات|آيات)\s*(?:رقم|نمبر)?)\s*(?:no\.?|number|#|:|-)?\s*(\d{1,3})\b/i
   );
   if (explicitAyahMatch) {
     const ayahNum = parseInt(explicitAyahMatch[1], 10);
     const cleanedSurah = trimmed
       .replace(explicitAyahMatch[0], " ")
       .replace(/\b(surah|surath|surat|sura|soorah|sorah|suarh|ayat|ayah|aayat|aya|verse|no|number)\b/gi, " ")
+      .replace(/(?:سورة|سوره|آية|آيت|اية|رقم|نمبر)/g, " ")
       .replace(/\s+/g, " ")
       .trim();
 
@@ -56,6 +63,7 @@ export function parseSurahAndAyahQuery(rawQuery: string): {
   // 3. Check "<surah name or number> <ayah number>" at the end
   const cleanedTokens = trimmed
     .replace(/\b(surah|surath|surat|sura|soorah|sorah|suarh|ayat|ayah|aayat|aya|verse|no\.?|number|#)\b/gi, " ")
+    .replace(/(?:سورة|سوره|آية|آيت|اية|رقم|نمبر)/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 
@@ -71,7 +79,7 @@ export function parseSurahAndAyahQuery(rawQuery: string): {
     }
   }
 
-  return { surahQuery: trimmed, ayahNumber: null };
+  return { surahQuery: cleanedTokens || trimmed, ayahNumber: null };
 }
 
 export function filterSurahsByQuery(query: string): {
