@@ -21,18 +21,26 @@ export default async function ReadSurahPage({
   searchParams,
 }: {
   params: Promise<{ surahId: string }>;
-  searchParams?: Promise<{ page?: string }>;
+  searchParams?: Promise<{ page?: string; ayah?: string }>;
 }) {
   const { surahId } = await params;
   const sp = searchParams ? await searchParams : undefined;
   const pageParam = sp?.page ? parseInt(sp.page, 10) : undefined;
-  const initialPage = pageParam && !isNaN(pageParam) && pageParam > 0 ? pageParam : undefined;
+  const ayahParam = sp?.ayah ? parseInt(sp.ayah, 10) : undefined;
+  let initialPage = pageParam && !isNaN(pageParam) && pageParam > 0 ? pageParam : undefined;
 
   const meta = getSurahMeta(Number(surahId));
   if (!meta) {
     return <p className="text-center py-12 text-rose-700 font-semibold">Surah not found.</p>;
   }
   const initialSurah = await loadSurah(meta.number);
+
+  if (!initialPage && ayahParam && !isNaN(ayahParam) && ayahParam > 0 && initialSurah?.pages.length) {
+    const targetAyah = initialSurah.ayahs.find((a) => a.n === ayahParam);
+    if (targetAyah) {
+      initialPage = Math.max(1, targetAyah.page - initialSurah.pages[0] + 1);
+    }
+  }
   return (
     <ReadClient
       key={meta.number}

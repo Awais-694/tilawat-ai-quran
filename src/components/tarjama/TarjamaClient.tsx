@@ -16,9 +16,10 @@ import { useStreakTracker, StreakNotificationToast } from "@/lib/quran/streakTra
 interface TarjamaViewerProps {
   initialSurah: number;
   initialPage?: number;
+  initialAyah?: number;
 }
 
-function TarjamaViewer({ initialSurah, initialPage }: TarjamaViewerProps) {
+function TarjamaViewer({ initialSurah, initialPage, initialAyah }: TarjamaViewerProps) {
   const router = useRouter();
   const [selectedSurahNumber, setSelectedSurahNumber] = useState<number>(
     initialSurah >= 1 && initialSurah <= 114 ? initialSurah : 1
@@ -31,6 +32,7 @@ function TarjamaViewer({ initialSurah, initialPage }: TarjamaViewerProps) {
 
   // Offline PDF storage states
   const [isOfflineSaved, setIsOfflineSaved] = useState(false);
+  const [isCheckingOffline, setIsCheckingOffline] = useState(true);
   const [cachedBlob, setCachedBlob] = useState<Blob | null>(null);
   const [offlineBlobUrl, setOfflineBlobUrl] = useState<string | null>(null);
   const [, setPdfSize] = useState<number | null>(null);
@@ -122,6 +124,7 @@ function TarjamaViewer({ initialSurah, initialPage }: TarjamaViewerProps) {
   // Check and load offline PDF whenever selectedSurahNumber changes
   useEffect(() => {
     let active = true;
+    setIsCheckingOffline(true);
     getTarjamaPdf(selectedSurahNumber)
       .then((blob) => {
         if (!active) return;
@@ -146,6 +149,9 @@ function TarjamaViewer({ initialSurah, initialPage }: TarjamaViewerProps) {
       })
       .catch((err) => {
         console.error("Failed to check offline PDF:", err);
+      })
+      .finally(() => {
+        if (active) setIsCheckingOffline(false);
       });
 
     return () => {
@@ -317,7 +323,10 @@ function TarjamaViewer({ initialSurah, initialPage }: TarjamaViewerProps) {
         key={`tarjama-canvas-${selectedSurahNumber}`}
         pdfUrl={`/api/pdf/tarjama/${selectedSurahNumber}`}
         pdfBlob={cachedBlob}
+        isCheckingOffline={isCheckingOffline}
         initialPage={startPage}
+        initialAyah={!initialPage ? initialAyah : undefined}
+        totalAyahs={currentSurah.numberOfAyahs}
         onPageChange={handlePageChange}
         onSaveOffline={async (blob) => {
           try {
@@ -337,6 +346,7 @@ function TarjamaContent() {
   const searchParams = useSearchParams();
   const surahParam = searchParams.get("surah");
   const pageParam = searchParams.get("page");
+  const ayahParam = searchParams.get("ayah");
 
   if (!surahParam) {
     return <TarjamaIndexClient />;
@@ -346,8 +356,10 @@ function TarjamaContent() {
   const validSurah = !isNaN(sNum) && sNum >= 1 && sNum <= 114 ? sNum : 1;
   const pNum = pageParam ? parseInt(pageParam, 10) : undefined;
   const validPage = pNum && !isNaN(pNum) && pNum > 0 ? pNum : undefined;
+  const aNum = ayahParam ? parseInt(ayahParam, 10) : undefined;
+  const validAyah = aNum && !isNaN(aNum) && aNum > 0 ? aNum : undefined;
 
-  return <TarjamaViewer initialSurah={validSurah} initialPage={validPage} />;
+  return <TarjamaViewer initialSurah={validSurah} initialPage={validPage} initialAyah={validAyah} />;
 }
 
 export function TarjamaClient() {

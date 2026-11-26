@@ -40,6 +40,9 @@ export function ReciteClient({
   const [loadErr, setLoadErr] = useState(false);
 
   useEffect(() => {
+    if (typeof window !== "undefined" && navigator.onLine) {
+      fetch(window.location.pathname, { credentials: "same-origin" }).catch(() => {});
+    }
     if (initialSurah && initialSurah.meta.number === surahNumber) {
       setLoaded(initialSurah);
       return;

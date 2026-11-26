@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SURAHS_META, getSurahMeta } from "@/lib/quran/data";
+import { getSurahAyahRelativePage } from "@/lib/quran/surahSearch";
 import { PdfCanvasViewer } from "@/components/common/PdfCanvasViewer";
 import { getTajweedPdf, saveTajweedPdf } from "@/lib/storage/tajweedStorage";
 import { TajweedIndexClient } from "./TajweedIndexClient";
@@ -12,23 +13,51 @@ import { useStreakTracker, StreakNotificationToast } from "@/lib/quran/streakTra
 interface TajweedViewerProps {
   initialSurah: number;
   initialPage?: number;
+  initialAyah?: number;
 }
 
-function TajweedViewer({ initialSurah, initialPage }: TajweedViewerProps) {
+function TajweedViewer({ initialSurah, initialPage, initialAyah }: TajweedViewerProps) {
   const router = useRouter();
   const [selectedSurah, setSelectedSurah] = useState<number>(
     initialSurah >= 1 && initialSurah <= 114 ? initialSurah : 1
   );
   const currentMeta = useMemo(() => getSurahMeta(selectedSurah) || SURAHS_META[0], [selectedSurah]);
 
-  // Offline caching states
+  // Offline caching & ayah page resolution states
   const [cachedBlob, setCachedBlob] = useState<Blob | null>(null);
+  const [isCheckingOffline, setIsCheckingOffline] = useState(true);
+  const [resolvedAyahPage, setResolvedAyahPage] = useState<number | undefined>(undefined);
+  const [isResolvingAyah, setIsResolvingAyah] = useState(!!(initialAyah && !initialPage));
   const [isSavedOffline, setIsSavedOffline] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
 
-  // Determine starting page from prop or saved bookmark
+  useEffect(() => {
+    if (!initialAyah || initialPage) {
+      setResolvedAyahPage(undefined);
+      setIsResolvingAyah(false);
+      return;
+    }
+    let active = true;
+    setIsResolvingAyah(true);
+    getSurahAyahRelativePage(selectedSurah, initialAyah)
+      .then((page) => {
+        if (active) setResolvedAyahPage(page ?? undefined);
+      })
+      .catch(() => {
+        if (active) setResolvedAyahPage(undefined);
+      })
+      .finally(() => {
+        if (active) setIsResolvingAyah(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedSurah, initialAyah, initialPage]);
+
+  // Determine starting page from prop, resolved ayah page, or saved bookmark
   const startPage = useMemo(() => {
     if (initialPage && initialPage > 0) return initialPage;
+    if (resolvedAyahPage && resolvedAyahPage > 0) return resolvedAyahPage;
     if (typeof window !== "undefined") {
       try {
         const raw = localStorage.getItem("tilawat_last_tajweed_read");
@@ -89,6 +118,7 @@ function TajweedViewer({ initialSurah, initialPage }: TajweedViewerProps) {
     let active = true;
     setCachedBlob(null);
     setIsSavedOffline(false);
+    setIsCheckingOffline(true);
 
     getTajweedPdf(selectedSurah)
       .then((blob) => {
@@ -98,7 +128,10 @@ function TajweedViewer({ initialSurah, initialPage }: TajweedViewerProps) {
           setIsSavedOffline(true);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIsCheckingOffline(false);
+      });
 
     return () => {
       active = false;
@@ -250,6 +283,7 @@ function TajweedViewer({ initialSurah, initialPage }: TajweedViewerProps) {
         key={`tajweed-canvas-${selectedSurah}`}
         pdfUrl={pdfUrl}
         pdfBlob={cachedBlob}
+        isCheckingOffline={isCheckingOffline || isResolvingAyah}
         initialPage={startPage}
         onPageChange={handlePageChange}
         onSaveOffline={async (blob) => {
@@ -275,6 +309,7 @@ export function TajweedViewerClient() {
   const searchParams = useSearchParams();
   const surahParam = searchParams.get("surah");
   const pageParam = searchParams.get("page");
+  const ayahParam = searchParams.get("ayah");
 
   if (!surahParam) {
     return <TajweedIndexClient />;
@@ -284,6 +319,8 @@ export function TajweedViewerClient() {
   const validSurah = !isNaN(sNum) && sNum >= 1 && sNum <= 114 ? sNum : 1;
   const pNum = pageParam ? parseInt(pageParam, 10) : undefined;
   const validPage = pNum && !isNaN(pNum) && pNum > 0 ? pNum : undefined;
+  const aNum = ayahParam ? parseInt(ayahParam, 10) : undefined;
+  const validAyah = aNum && !isNaN(aNum) && aNum > 0 ? aNum : undefined;
 
-  return <TajweedViewer initialSurah={validSurah} initialPage={validPage} />;
+  return <TajweedViewer initialSurah={validSurah} initialPage={validPage} initialAyah={validAyah} />;
 }

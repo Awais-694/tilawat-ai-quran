@@ -2,9 +2,9 @@
 
 import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
-import { SURAHS_META } from "@/lib/quran/data";
 import { SurahListItem } from "@/components/common/SurahListItem";
-import { normalizeArabic } from "@/lib/quran/normalize";
+import { DirectAyahMatchBanner } from "@/components/common/DirectAyahMatchBanner";
+import { filterSurahsByQuery } from "@/lib/quran/surahSearch";
 import { getAllSavedTarjamaPdfs } from "@/lib/storage/tarjamaStorage";
 import { useStreakTracker, StreakNotificationToast } from "@/lib/quran/streakTracker";
 
@@ -15,18 +15,6 @@ interface LastReadBookmark {
   pageNumber: number;
   totalPages?: number;
   timestamp: number;
-}
-
-function normalizeEnglishSearch(str: string): string {
-  return str
-    .toLowerCase()
-    .replace(/^surah\s*/i, "")
-    .replace(/^(al|an|ar|as|ash|at|az|ad|adh|aj|akh|al-|an-|ar-|as-|ash-|at-|az-|ad-)\s*/i, "")
-    .replace(/[^a-z0-9]/g, "")
-    .replace(/aa/g, "a")
-    .replace(/ee/g, "i")
-    .replace(/oo/g, "u")
-    .replace(/ii/g, "i");
 }
 
 export function TarjamaIndexClient() {
@@ -68,38 +56,10 @@ export function TarjamaIndexClient() {
     };
   }, []);
 
-  const filteredSurahs = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return SURAHS_META;
-
-    const isNum = /^\d+$/.test(q);
-    const normQ = normalizeArabic(q);
-    const normSearch = normalizeEnglishSearch(q);
-
-    return SURAHS_META.filter((m) => {
-      if (isNum) {
-        if (m.number === parseInt(q, 10) || String(m.number).startsWith(q)) {
-          return true;
-        }
-      }
-
-      const cleanName = m.name.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const cleanQ = q.replace(/[^a-z0-9]/g, "");
-      const normName = normalizeEnglishSearch(m.name);
-
-      if (
-        m.name.toLowerCase().includes(q) ||
-        (cleanQ && cleanName.includes(cleanQ)) ||
-        (normSearch && normName.includes(normSearch)) ||
-        m.translation.toLowerCase().includes(q) ||
-        (normQ && normalizeArabic(m.arabicName).includes(normQ))
-      ) {
-        return true;
-      }
-
-      return false;
-    });
-  }, [query]);
+  const { filteredSurahs, ayahNumber } = useMemo(
+    () => filterSurahsByQuery(query),
+    [query]
+  );
 
   return (
     <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5 px-1 sm:px-0 pb-16">
@@ -201,7 +161,7 @@ export function TarjamaIndexClient() {
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search Surah for Translation (e.g. Yaseen, 36, يس)..."
+          placeholder="Search Surah or Ayah (e.g. Surat mulk ayat 5, 36:33)..."
           autoComplete="off"
           autoCorrect="off"
           spellCheck="false"
@@ -221,15 +181,27 @@ export function TarjamaIndexClient() {
         )}
       </div>
 
+      {/* Direct Ayah Match Banner */}
+      <DirectAyahMatchBanner
+        filteredSurahs={filteredSurahs}
+        ayahNumber={ayahNumber}
+        buildHref={(s, a) => `/tarjama?surah=${s}&ayah=${a}`}
+        subtitlePrefix="Open Tarjama & Tafseer at Verse"
+      />
+
       {/* Surahs List for Translation */}
       <div className="flex flex-col gap-2">
         {filteredSurahs.map((m) => {
           const isSaved = savedSurahNumbers.has(m.number);
+          const validAyah =
+            ayahNumber !== null && ayahNumber >= 1 && ayahNumber <= m.numberOfAyahs
+              ? ayahNumber
+              : null;
           return (
             <div key={m.number} className="relative group">
               <SurahListItem
                 meta={m}
-                customHref={`/tarjama?surah=${m.number}`}
+                customHref={`/tarjama?surah=${m.number}${validAyah ? `&ayah=${validAyah}` : ""}`}
               />
               {isSaved && (
                 <div className="absolute right-28 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-300 px-2 py-0.5 rounded-full">

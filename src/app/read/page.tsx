@@ -2,21 +2,9 @@
 
 import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
-import { SURAHS_META } from "@/lib/quran/data";
 import { SurahListItem } from "@/components/common/SurahListItem";
-import { normalizeArabic } from "@/lib/quran/normalize";
-
-function normalizeEnglishSearch(str: string): string {
-  return str
-    .toLowerCase()
-    .replace(/^surah\s*/i, "")
-    .replace(/^(al|an|ar|as|ash|at|az|ad|adh|aj|akh|al-|an-|ar-|as-|ash-|at-|az-|ad-)\s*/i, "")
-    .replace(/[^a-z0-9]/g, "")
-    .replace(/aa/g, "a")
-    .replace(/ee/g, "i")
-    .replace(/oo/g, "u")
-    .replace(/ii/g, "i");
-}
+import { DirectAyahMatchBanner } from "@/components/common/DirectAyahMatchBanner";
+import { filterSurahsByQuery } from "@/lib/quran/surahSearch";
 
 interface LastReadBookmark {
   surahNumber: number;
@@ -40,38 +28,10 @@ export default function ReadIndexPage() {
     } catch {}
   }, []);
 
-  const filteredSurahs = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return SURAHS_META;
-
-    const isNum = /^\d+$/.test(q);
-    const normQ = normalizeArabic(q);
-    const normSearch = normalizeEnglishSearch(q);
-
-    return SURAHS_META.filter((m) => {
-      if (isNum) {
-        if (m.number === parseInt(q, 10) || String(m.number).startsWith(q)) {
-          return true;
-        }
-      }
-
-      const cleanName = m.name.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const cleanQ = q.replace(/[^a-z0-9]/g, "");
-      const normName = normalizeEnglishSearch(m.name);
-
-      if (
-        m.name.toLowerCase().includes(q) ||
-        (cleanQ && cleanName.includes(cleanQ)) ||
-        (normSearch && normName.includes(normSearch)) ||
-        m.translation.toLowerCase().includes(q) ||
-        (normQ && normalizeArabic(m.arabicName).includes(normQ))
-      ) {
-        return true;
-      }
-
-      return false;
-    });
-  }, [query]);
+  const { filteredSurahs, ayahNumber } = useMemo(
+    () => filterSurahsByQuery(query),
+    [query]
+  );
 
   return (
     <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5 px-1 sm:px-0 pb-16">
@@ -169,7 +129,7 @@ export default function ReadIndexPage() {
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search Surah to read..."
+          placeholder="Search Surah or Ayah (e.g. Surat mulk ayat 5, 36:33)..."
           autoComplete="off"
           autoCorrect="off"
           spellCheck="false"
@@ -189,15 +149,29 @@ export default function ReadIndexPage() {
         )}
       </div>
 
+      {/* Direct Ayah Match Banner */}
+      <DirectAyahMatchBanner
+        filteredSurahs={filteredSurahs}
+        ayahNumber={ayahNumber}
+        buildHref={(s, a) => `/read/${s}?ayah=${a}`}
+        subtitlePrefix="Open 16-Line Mushaf page at Verse"
+      />
+
       {/* Surahs List for Reading */}
       <div className="flex flex-col gap-2">
-        {filteredSurahs.map((m) => (
-          <SurahListItem
-            key={m.number}
-            meta={m}
-            customHref={`/read/${m.number}`}
-          />
-        ))}
+        {filteredSurahs.map((m) => {
+          const validAyah =
+            ayahNumber !== null && ayahNumber >= 1 && ayahNumber <= m.numberOfAyahs
+              ? ayahNumber
+              : null;
+          return (
+            <SurahListItem
+              key={m.number}
+              meta={m}
+              customHref={`/read/${m.number}${validAyah ? `?ayah=${validAyah}` : ""}`}
+            />
+          );
+        })}
 
         {filteredSurahs.length === 0 && (
           <div className="text-center py-12 px-4 rounded-2xl bg-white border border-[#e5ded0] shadow-sm space-y-3">

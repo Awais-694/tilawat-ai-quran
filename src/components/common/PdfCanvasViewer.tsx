@@ -5,18 +5,24 @@ import { useEffect, useRef, useState, useCallback } from "react";
 interface PdfCanvasViewerProps {
   pdfUrl: string;
   pdfBlob?: Blob | null;
+  isCheckingOffline?: boolean;
   onSaveOffline?: (blob: Blob) => void;
   title: string;
   initialPage?: number;
+  initialAyah?: number;
+  totalAyahs?: number;
   onPageChange?: (page: number, totalPages: number) => void;
 }
 
 export function PdfCanvasViewer({
   pdfUrl,
   pdfBlob,
+  isCheckingOffline = false,
   onSaveOffline,
   title,
   initialPage = 1,
+  initialAyah,
+  totalAyahs,
   onPageChange,
 }: PdfCanvasViewerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -98,6 +104,12 @@ export function PdfCanvasViewer({
 
   // Load PDF document
   useEffect(() => {
+    if (isCheckingOffline) {
+      setIsLoading(true);
+      setLoadError(null);
+      return;
+    }
+
     // If already loaded for this exact URL, do not reload or blink
     if (loadedKeyRef.current === pdfUrl && pdfDoc) {
       return;
@@ -167,7 +179,45 @@ export function PdfCanvasViewer({
         loadedKeyRef.current = pdfUrl;
         setPdfDoc(doc);
         setTotalPages(doc.numPages);
-        const startPage = initialPage && initialPage >= 1 && initialPage <= doc.numPages ? initialPage : 1;
+
+        let startPage = initialPage && initialPage >= 1 && initialPage <= doc.numPages ? initialPage : 1;
+
+        // If initialAyah is provided (e.g. Tarjama search jump), try text match or proportional page
+        if (initialAyah && initialAyah >= 1) {
+          let foundPage: number | null = null;
+          const arabicDigits = String(initialAyah).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+          const urduDigits = String(initialAyah).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+          const ayahPatterns = [
+            new RegExp(`﴿\\s*(?:${initialAyah}|${arabicDigits}|${urduDigits})\\s*﴾`),
+            new RegExp(`\\(\\s*(?:${initialAyah}|${arabicDigits}|${urduDigits})\\s*\\)`),
+            new RegExp(`آیت\\s*(?:نمبر\\s*)?(?:${initialAyah}|${urduDigits})`),
+          ];
+
+          for (let p = 1; p <= doc.numPages; p++) {
+            if (cancelled) return;
+            try {
+              const pageObj = await doc.getPage(p);
+              const textContent = await pageObj.getTextContent();
+              const pageText = textContent.items.map((item: any) => item.str || "").join(" ");
+              if (pageText && ayahPatterns.some((re) => re.test(pageText))) {
+                foundPage = p;
+                break;
+              }
+            } catch {
+              break;
+            }
+          }
+
+          if (foundPage !== null) {
+            startPage = foundPage;
+          } else if (totalAyahs && totalAyahs > 0) {
+            startPage = Math.max(
+              1,
+              Math.min(doc.numPages, Math.ceil((initialAyah / totalAyahs) * doc.numPages))
+            );
+          }
+        }
+
         setCurrentPage(startPage);
         setIsLoading(false);
       } catch (err: any) {
@@ -184,7 +234,7 @@ export function PdfCanvasViewer({
     return () => {
       cancelled = true;
     };
-  }, [pdfUrl, pdfBlob, ensurePdfJs]);
+  }, [pdfUrl, pdfBlob, isCheckingOffline, ensurePdfJs]);
 
   // Render current page onto Canvas
   const renderCurrentPage = useCallback(async () => {
@@ -268,17 +318,61 @@ export function PdfCanvasViewer({
     };
   }, [renderCurrentPage]);
 
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage((p) => p + 1);
-      window.scrollTo({ top: 120, behavior: "smooth" });
+  const handleNextPage = useCallback(() => {
+    setCurrentPage((p) => {
+      if (p < totalPages) {
+        window.scrollTo({ top: 120, behavior: "smooth" });
+        return p + 1;
+      }
+      return p;
+    });
+  }, [totalPages]);
+
+  const handlePrevPage = useCallback(() => {
+    setCurrentPage((p) => {
+      if (p > 1) {
+        window.scrollTo({ top: 120, behavior: "smooth" });
+        return p - 1;
+      }
+      return p;
+    });
+  }, []);
+
+  // Touch swipe support for mobile RTL Mushaf reading (swipe right = Next, swipe left = Prev)
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1) {
+      touchStartRef.current = null;
+      return;
     }
+    touchStartRef.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+      time: Date.now(),
+    };
   };
 
-  const handlePrevPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage((p) => p - 1);
-      window.scrollTo({ top: 120, behavior: "smooth" });
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start || e.changedTouches.length !== 1) return;
+
+    // If zoomed in horizontally, let the user pan instead of flipping pages
+    const vp = viewportRef.current;
+    if (vp && vp.scrollWidth > vp.clientWidth + 8) return;
+
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    const dt = Date.now() - start.time;
+
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && dt < 650) {
+      if (dx > 0) {
+        handleNextPage();
+      } else {
+        handlePrevPage();
+      }
     }
   };
 
@@ -320,29 +414,34 @@ export function PdfCanvasViewer({
           </button>
         </div>
 
-        {/* Page Switch Buttons */}
+        {/* Page Switch Buttons (RTL: Next on left, Prev on right) */}
         <div className="flex items-center gap-1">
-          <button
-            onClick={handlePrevPage}
-            disabled={currentPage <= 1}
-            className="px-2.5 py-1 rounded-xl bg-white hover:bg-[#efe8d6] disabled:opacity-30 border border-[#ded5c0] text-xs font-bold text-[#112a1d] shadow-2xs active:scale-95 transition-all cursor-pointer"
-            title="Previous Page"
-          >
-            ← Prev
-          </button>
           <button
             onClick={handleNextPage}
             disabled={currentPage >= totalPages}
             className="px-2.5 py-1 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-30 text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
             title="Next Page"
           >
-            Next →
+            ← Next
+          </button>
+          <button
+            onClick={handlePrevPage}
+            disabled={currentPage <= 1}
+            className="px-2.5 py-1 rounded-xl bg-white hover:bg-[#efe8d6] disabled:opacity-30 border border-[#ded5c0] text-xs font-bold text-[#112a1d] shadow-2xs active:scale-95 transition-all cursor-pointer"
+            title="Previous Page"
+          >
+            Prev →
           </button>
         </div>
       </div>
 
       {/* Main Canvas Viewport Frame */}
-      <div className="w-full flex flex-col items-center justify-center min-h-[400px] sm:min-h-[600px] bg-[#fcfaf5] rounded-2xl border border-[#d9ccb0] p-1.5 sm:p-3 shadow-md relative overflow-x-auto">
+      <div
+        ref={viewportRef}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="w-full flex flex-col items-center justify-center min-h-[400px] sm:min-h-[600px] bg-[#fcfaf5] rounded-2xl border border-[#d9ccb0] p-1.5 sm:p-3 shadow-md relative overflow-x-auto touch-pan-y"
+      >
         {/* Loading Spinner State */}
         {isLoading && (
           <div className="flex flex-col items-center justify-center py-20 text-center gap-3">

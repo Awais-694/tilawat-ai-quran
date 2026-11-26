@@ -29,6 +29,7 @@ export function ReadClient({
 
   const [isSavedOffline, setIsSavedOffline] = useState(false);
   const [cachedBlob, setCachedBlob] = useState<Blob | null>(null);
+  const [isCheckingOffline, setIsCheckingOffline] = useState(true);
   const [isDownloading, setIsDownloading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -96,11 +97,16 @@ export function ReadClient({
     surahNumber,
   });
 
-  // Check if saved offline in IndexedDB
+  // Check if saved offline in IndexedDB & warm HTML route cache when online
   useEffect(() => {
     let active = true;
     setCachedBlob(null);
     setIsSavedOffline(false);
+    setIsCheckingOffline(true);
+
+    if (typeof window !== "undefined" && navigator.onLine) {
+      fetch(window.location.pathname, { credentials: "same-origin" }).catch(() => {});
+    }
 
     getMushaf16Pdf(surahNumber)
       .then((blob) => {
@@ -112,6 +118,9 @@ export function ReadClient({
       })
       .catch((err) => {
         console.error("IndexedDB read error:", err);
+      })
+      .finally(() => {
+        if (active) setIsCheckingOffline(false);
       });
 
     return () => {
@@ -274,6 +283,7 @@ export function ReadClient({
         key={`surah-canvas-${surahNumber}`}
         pdfUrl={serverPdfUrl}
         pdfBlob={cachedBlob}
+        isCheckingOffline={isCheckingOffline}
         initialPage={startPage}
         onPageChange={handlePageChange}
         onSaveOffline={async (blob) => {
