@@ -42,6 +42,7 @@ export function ReciteClient({
   useEffect(() => {
     if (typeof window !== "undefined" && navigator.onLine) {
       fetch(window.location.pathname, { credentials: "same-origin" }).catch(() => {});
+      fetch(window.location.pathname, { credentials: "same-origin", headers: { RSC: "1" } }).catch(() => {});
     }
     if (initialSurah && initialSurah.meta.number === surahNumber) {
       setLoaded(initialSurah);

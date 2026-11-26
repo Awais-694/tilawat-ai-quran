@@ -106,6 +106,7 @@ export function ReadClient({
 
     if (typeof window !== "undefined" && navigator.onLine) {
       fetch(window.location.pathname, { credentials: "same-origin" }).catch(() => {});
+      fetch(window.location.pathname, { credentials: "same-origin", headers: { RSC: "1" } }).catch(() => {});
     }
 
     getMushaf16Pdf(surahNumber)

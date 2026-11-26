@@ -1,5 +1,5 @@
-// Tilawat PWA service worker — offline caching, RSC normalization, and PDF support.
-const CACHE = "tilawat-v16";
+// Tilawat PWA service worker — offline caching, Vary-safe RSC normalization, and PDF support.
+const CACHE = "tilawat-v17";
 
 const PRECACHE_URLS = [
   "/",
@@ -11,6 +11,8 @@ const PRECACHE_URLS = [
   "/vendor/pdf/pdf.min.js",
   "/vendor/pdf/pdf.worker.min.js",
 ];
+
+const PRECACHE_RSC_ROUTES = ["/", "/surahs", "/read", "/tajweed", "/tarjama"];
 
 function getNormalizedRscKey(url) {
   const cleanUrl = new URL(url.href);
@@ -56,7 +58,7 @@ function buildOfflineHtml(pathname) {
 <body>
   <div class="card">
     <h1>You are Offline</h1>
-    <p>Yeh Surah abhi offline save nahi hai. Internet connect karke isay ek baar open ya download karein, phir yeh offline bhi khulegi.</p>
+    <p>This Surah is not saved for offline use yet. Please connect to the internet and open or download it once to make it available offline.</p>
     <div class="actions">
       <a class="primary" href="${backHref}">Back to ${backLabel}</a>
       <a class="secondary" href="/">Dashboard</a>
@@ -69,9 +71,20 @@ function buildOfflineHtml(pathname) {
 self.addEventListener("install", (e) => {
   self.skipWaiting();
   e.waitUntil(
-    caches.open(CACHE).then((c) =>
-      Promise.allSettled(PRECACHE_URLS.map((u) => c.add(u).catch(() => {})))
-    )
+    caches.open(CACHE).then(async (c) => {
+      await Promise.allSettled(PRECACHE_URLS.map((u) => c.add(u).catch(() => {})));
+      await Promise.allSettled(
+        PRECACHE_RSC_ROUTES.map(async (u) => {
+          try {
+            const res = await fetch(u, { headers: { RSC: "1" } });
+            if (res && res.status === 200) {
+              const key = `${self.location.origin}${u}?__rsc=1`;
+              await c.put(key, res);
+            }
+          } catch {}
+        })
+      );
+    })
   );
 });
 
@@ -89,10 +102,10 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
 
-  // Sirf GET requests aur same origin handle karo
+  // Only handle same-origin GET requests
   if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
 
-  // Development / Webpack HMR endpoints ko intercept na karo
+  // Skip development / Webpack HMR endpoints
   if (
     url.pathname.includes("_next/webpack-hmr") ||
     url.pathname.includes("__nextjs") ||
@@ -113,13 +126,13 @@ self.addEventListener("fetch", (e) => {
           const response = await fetch(e.request);
           if (response && response.status === 200 && !url.searchParams.has("download")) {
             const copy = response.clone();
-            caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+            caches.open(CACHE).then((c) => c.put(url.pathname, copy)).catch(() => {});
           }
           return response;
         } catch {
           const cached =
-            (await caches.match(e.request)) ||
-            (await caches.match(url.pathname));
+            (await caches.match(url.pathname, { ignoreVary: true })) ||
+            (await caches.match(e.request, { ignoreVary: true }));
           if (cached) return cached;
           return new Response("PDF Offline", { status: 503, statusText: "Offline" });
         }
@@ -128,7 +141,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // 2. Next.js App Router RSC requests: normalize _rsc token so offline <Link> / router.push works
+  // 2. Next.js App Router RSC requests: normalize _rsc token AND ignoreVary so offline <Link> / router.push works
   const isRsc =
     e.request.headers.get("RSC") === "1" || url.searchParams.has("_rsc");
   if (isRsc) {
@@ -144,13 +157,15 @@ self.addEventListener("fetch", (e) => {
           return response;
         } catch {
           const cached =
-            (await caches.match(rscKey)) ||
-            (await caches.match(e.request));
+            (await caches.match(rscKey, { ignoreVary: true })) ||
+            (await caches.match(e.request, { ignoreVary: true }));
           if (cached) return cached;
 
           // Client-rendered index/query pages (/tajweed?surah=X, /tarjama?surah=X) share the same RSC shell
           if (url.pathname === "/tajweed" || url.pathname === "/tarjama") {
-            const baseRsc = await caches.match(`${url.origin}${url.pathname}?__rsc=1`);
+            const baseRsc = await caches.match(`${url.origin}${url.pathname}?__rsc=1`, {
+              ignoreVary: true,
+            });
             if (baseRsc) return baseRsc;
           }
 
@@ -164,10 +179,10 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // 3. Navigation (HTML document) & static assets
+  // 3. Navigation (HTML document) & static assets (with ignoreVary: true)
   e.respondWith(
     (async () => {
-      const cached = await caches.match(e.request);
+      const cached = await caches.match(e.request, { ignoreVary: true });
 
       try {
         const response = await fetch(e.request);
@@ -180,11 +195,9 @@ self.addEventListener("fetch", (e) => {
         if (cached) return cached;
 
         if (e.request.mode === "navigate") {
-          // Try matching by pathname (e.g., /tajweed?surah=36 -> /tajweed, /read/36?page=2 -> /read/36)
-          const pathMatch = await caches.match(url.pathname);
+          const pathMatch = await caches.match(url.pathname, { ignoreVary: true });
           if (pathMatch) return pathMatch;
 
-          // Do NOT redirect back to "/" — show a helpful offline page with back link
           return new Response(buildOfflineHtml(url.pathname), {
             status: 200,
             headers: new Headers({ "Content-Type": "text/html; charset=utf-8" }),
