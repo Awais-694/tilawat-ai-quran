@@ -9,20 +9,24 @@ import type { WordToken } from "@/types/quran";
 // Final results -> permanent reveal (ya galti record)
 // Interim results -> live preview (galti par reveal nahi)
 
+const BASMALA_WORDS = new Set(["بسم", "باسم", "سم", "الله", "الرحمن", "الرحمان", "الرحيم"]);
+
+function looksLikeBasmalaStart(words: string[]): boolean {
+  if (words.length === 0) return false;
+  const w0 = words[0];
+  if (w0 === "بسم" || w0 === "باسم" || w0 === "سم") return true;
+  if (words.length >= 2 && BASMALA_WORDS.has(w0) && BASMALA_WORDS.has(words[1])) return true;
+  return false;
+}
+
 export function useRecitation(tokens: WordToken[], initialRevealed: number = 0) {
   const expected = useMemo(() => tokens.map((t) => t.normalized), [tokens]);
   const expectedForms = useMemo(() => tokens.map((t) => t.forms ?? []), [tokens]);
-  // Basmala ke lafz shuru me hain; user aksar ayat 1 se shuru
+  // Basmala ke lafz shuru me hain (ayahNumber === 0); user aksar ayat 1 se shuru
   // karta hai — is liye itne lafz skip kiye ja sakte hain.
   const basmalaLen = useMemo(() => {
     let n = 0;
     while (n < tokens.length && tokens[n].ayahNumber === 0) n++;
-    if (n === 0 && tokens.length >= 4) {
-      // Check if tokens 0..3 are the Basmala in Ayah 1 (e.g. Surah Al-Fatiha)
-      if (tokens[0]?.normalized === "بسم" && tokens[1]?.normalized === "الله") {
-        while (n < tokens.length && tokens[n].ayahNumber <= 1) n++;
-      }
-    }
     return n;
   }, [tokens]);
   const [revealed, setRevealed] = useState(initialRevealed);
@@ -71,9 +75,12 @@ export function useRecitation(tokens: WordToken[], initialRevealed: number = 0) 
       let committed = revealedRef.current;
 
       if (rawNew.length > 0 || carryRef.current.length > 0) {
-        // Candidate start positions: only allow skipping Basmala if at the very beginning (committed === 0)
+        const finalInput = [...carryRef.current, ...rawNew];
+        // Candidate start positions: only allow skipping Basmala if at the very beginning AND user is not reciting Basmala
         const starts: number[] =
-          committed === 0 && basmalaLen > 0 ? [0, basmalaLen] : [committed];
+          committed === 0 && basmalaLen > 0 && !looksLikeBasmalaStart(finalInput)
+            ? [0, basmalaLen]
+            : [committed];
         // Har candidate ke liye: muqatta'at (e.g. الم, يس) ke liye bole gaye
         // harfon ke naam ("الف لام ميم", "یا سین", ya single alias "یٰسین") ko mushaf token me collapse karo.
         const procFor = (s: number): { proc: string[]; carryAfter: string[] } => {
@@ -98,6 +105,10 @@ export function useRecitation(tokens: WordToken[], initialRevealed: number = 0) 
             continue;
           }
           const r2 = matchMany(expected, s, proc, expectedForms);
+          // Do not jump past Basmala on a noisy partial match with leading wrong words
+          if (s === basmalaLen && basmalaLen > 0 && r2.wrongWords.length > 0 && r2.revealed - s <= 1) {
+            continue;
+          }
           const newly = r2.revealed - s;
           if (newly > bestNew) {
             bestNew = newly;
@@ -144,7 +155,9 @@ export function useRecitation(tokens: WordToken[], initialRevealed: number = 0) 
       // Live interim matching anchored at interimBaseRef (never re-matching earlier words of the same utterance)
       const interimAnchor = interimBaseRef.current;
       const interimStarts: number[] =
-        interimAnchor === 0 && basmalaLen > 0 ? [0, basmalaLen] : [interimAnchor];
+        interimAnchor === 0 && basmalaLen > 0 && !looksLikeBasmalaStart(rawInterimWords)
+          ? [0, basmalaLen]
+          : [interimAnchor];
 
       let bestInterimRevealed = committed;
 
@@ -159,6 +172,14 @@ export function useRecitation(tokens: WordToken[], initialRevealed: number = 0) 
         if (interimWords.length > 0 && startPos < tokens.length) {
           // Run strict sequential match on primary interim words
           let interimMatch = matchMany(expected, startPos, interimWords, expectedForms);
+          if (
+            startPos === basmalaLen &&
+            basmalaLen > 0 &&
+            interimMatch.wrongWords.length > 0 &&
+            interimMatch.revealed - startPos <= 1
+          ) {
+            continue;
+          }
 
           // Only check alternative hypotheses if primary did NOT advance at all (helps slow single-word reciters),
           // and never allow an alternative to jump more than 1 word ahead of current committed position.
