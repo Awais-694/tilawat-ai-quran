@@ -377,100 +377,152 @@ export default function HabitTracker() {
       )}
 
       {/* PERFORMANCE PERCENTAGE SECTION */}
-      <div className="bg-white border border-[#ded5c0] rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-xs space-y-3">
+      <div className="animate-habit-enter bg-white border border-[#ded5c0] rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-sm space-y-4">
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-[#ede7d8] pb-2">
-          <h2 className="font-bold text-xs sm:text-sm text-[#112a1d] tracking-tight uppercase">
-            Performance
-          </h2>
-        </div>
-
-        {/* Today's Percentage Card */}
-        <div className="bg-[#faf8f3] border border-[#ded5c0] rounded-xl p-3 space-y-2 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#143323] uppercase tracking-wider">
-              Today&apos;s Performance
-            </span>
-            <span
-              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                todayPercentage === 100
-                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                  : todayPercentage >= 50
-                  ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                  : 'bg-[#ede7d8] text-[#527060]'
-              }`}
-            >
-              {todayPercentage === 100
-                ? '100%'
+        <div className="flex items-center justify-between gap-2 border-b border-[#ede7d8] pb-3">
+          <div>
+            <h2 className="font-bold text-sm sm:text-base text-[#112a1d] tracking-tight">
+              Daily &amp; Weekly Performance
+            </h2>
+            <p className="text-[11px] text-[#527060] mt-0.5">
+              Consistency overview for today and the past 7 days
+            </p>
+          </div>
+          <span
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-[11px] font-bold px-3 py-1 rounded-full border transition-colors ${
+              todayPercentage === 100
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                : todayPercentage >= 70
+                ? 'bg-emerald-50/70 text-emerald-800 border-emerald-200'
                 : todayPercentage > 0
-                ? 'In Progress'
-                : 'Not Started'}
-            </span>
-          </div>
-
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-extrabold text-[#112a1d] tracking-tight">
-              {todayPercentage}%
-            </span>
-            <span className="text-[11px] text-[#527060] font-medium">
-              {todayCompletedCount} of {todayTotalCount} completed
-            </span>
-          </div>
-
-          {/* Sleek Progress Bar */}
-          <div className="w-full bg-[#e8e0cc] h-1.5 rounded-full overflow-hidden">
-            <div
-              className="bg-emerald-600 h-full rounded-full transition-all duration-500"
-              style={{ width: `${Math.max(todayPercentage, 0)}%` }}
+                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                : 'bg-[#f6f2e8] text-[#527060] border-[#e5dec9]'
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                todayPercentage >= 70
+                  ? 'bg-emerald-600'
+                  : todayPercentage > 0
+                  ? 'bg-amber-500 animate-pulse'
+                  : 'bg-[#8e8574]'
+              }`}
             />
+            {todayPercentage === 100
+              ? 'Completed'
+              : todayPercentage >= 70
+              ? 'On Track'
+              : todayPercentage > 0
+              ? 'In Progress'
+              : 'Not Started'}
+          </span>
+        </div>
+
+        {/* Today's Performance Hero Strip with Circular Ring */}
+        <div className="bg-gradient-to-br from-[#faf8f3] to-[#f4efe2]/60 border border-[#e5dec9] rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-4">
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="text-[11px] font-bold text-[#527060] uppercase tracking-wider">
+              Today&apos;s Completion
+            </div>
+            <div className="flex items-baseline gap-2.5 flex-wrap">
+              <span className="text-3xl sm:text-4xl font-extrabold text-[#112a1d] tracking-tight leading-none">
+                {todayPercentage}%
+              </span>
+              <span className="text-xs text-[#527060] font-semibold">
+                {todayCompletedCount} of {todayTotalCount} habits
+              </span>
+            </div>
+            <div className="w-full bg-[#e8e0cc] h-2 rounded-full overflow-hidden">
+              <div
+                className="bg-gradient-to-r from-emerald-700 to-emerald-500 h-full rounded-full transition-all duration-700 ease-out"
+                style={{ width: `${Math.max(todayPercentage, 0)}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Crisp Circular Progress Ring */}
+          <div className="relative w-14 h-14 sm:w-16 sm:h-16 shrink-0 flex items-center justify-center">
+            <svg className="w-full h-full -rotate-90" viewBox="0 0 56 56">
+              <circle
+                cx="28"
+                cy="28"
+                r="23"
+                fill="none"
+                stroke="#e8e0cc"
+                strokeWidth="5"
+              />
+              <circle
+                cx="28"
+                cy="28"
+                r="23"
+                fill="none"
+                stroke="#047857"
+                strokeWidth="5"
+                strokeLinecap="round"
+                strokeDasharray={2 * Math.PI * 23}
+                strokeDashoffset={
+                  2 * Math.PI * 23 * (1 - Math.min(100, Math.max(0, todayPercentage)) / 100)
+                }
+                className="transition-all duration-700 ease-out"
+              />
+            </svg>
+            <span className="absolute text-[11px] font-extrabold text-[#143323]">
+              {todayCompletedCount}/{todayTotalCount}
+            </span>
           </div>
         </div>
 
-        {/* 7-Day Day-by-Day Mini Performance Breakdown */}
+        {/* 7-Day Day-by-Day Performance Chart */}
         <div className="pt-1">
-          <div className="flex items-center justify-between mb-1.5 px-0.5">
+          <div className="flex items-center justify-between mb-2 px-0.5">
             <span className="text-[11px] font-bold text-[#527060] uppercase tracking-wider">
               Last 7 Days
             </span>
+            <span className="text-[10px] font-semibold text-[#8e8574]">
+              Target: 70%+
+            </span>
           </div>
 
-          <div className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center">
-            {last7Days.map((d) => (
+          <div className="grid grid-cols-7 gap-1.5 text-center">
+            {last7Days.map((d, idx) => (
               <div
                 key={d.date}
-                className={`py-1.5 px-0.5 rounded-xl border flex flex-col items-center justify-between transition-all ${
+                style={{ animationDelay: `${idx * 40}ms` }}
+                className={`animate-habit-enter py-2 px-1 rounded-2xl border flex flex-col items-center justify-between transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xs ${
                   d.isToday
-                    ? 'bg-emerald-50/90 border-emerald-400 ring-1 ring-emerald-300 shadow-2xs'
+                    ? 'bg-emerald-50/90 border-emerald-500/70 ring-1 ring-emerald-300/70 shadow-2xs'
                     : d.hasData
-                    ? 'bg-[#faf8f3] border-[#ded5c0]'
-                    : 'bg-[#fbf9f4] border-[#ede7d8]'
+                    ? 'bg-[#faf8f3] border-[#e5dec9]'
+                    : 'bg-[#fcfaf5] border-[#ede7d8]'
                 }`}
               >
-                <span className="text-[11px] font-bold text-[#143323] leading-tight">
-                  {d.dayLabel}
-                </span>
-                <span className="text-[9px] text-[#8e8574] font-medium leading-none mt-0.5">
-                  {d.dayNum}
-                </span>
+                <div className="leading-tight">
+                  <span className={`block text-[11px] font-bold ${d.isToday ? 'text-emerald-950' : 'text-[#143323]'}`}>
+                    {d.dayLabel}
+                  </span>
+                  <span className="block text-[9px] text-[#8e8574] font-semibold mt-0.5">
+                    {d.dayNum}
+                  </span>
+                </div>
 
-                {/* Vertical mini capsule bar */}
-                <div className="w-2.5 sm:w-3 bg-[#ede5d1] h-7 rounded-full overflow-hidden flex flex-col justify-end p-0.5 my-1.5">
+                {/* Taller Sleek Vertical Bar */}
+                <div className="relative w-3 sm:w-3.5 bg-[#ebe3d0] h-12 rounded-full overflow-hidden flex flex-col justify-end my-2">
                   <div
-                    className={`w-full rounded-full transition-all duration-500 ${
-                      d.isToday
-                        ? 'bg-emerald-600'
-                        : d.percentage >= 70
-                        ? 'bg-emerald-700'
+                    className={`w-full rounded-full transition-all duration-700 ease-out ${
+                      d.percentage >= 70
+                        ? 'bg-gradient-to-t from-emerald-800 to-emerald-500'
+                        : d.isToday && d.percentage > 0
+                        ? 'bg-gradient-to-t from-emerald-700 to-emerald-500'
                         : d.percentage > 0
-                        ? 'bg-amber-600'
+                        ? 'bg-gradient-to-t from-amber-600 to-amber-400'
                         : 'bg-transparent'
                     }`}
-                    style={{ height: `${Math.max(d.percentage, 0)}%` }}
+                    style={{ height: `${d.percentage > 0 ? Math.max(d.percentage, 10) : 0}%` }}
                   />
                 </div>
 
                 <span
-                  className={`text-[10px] font-bold leading-none ${
+                  className={`text-[10px] font-extrabold leading-none ${
                     d.isToday
                       ? 'text-emerald-900'
                       : d.hasData
@@ -490,25 +542,33 @@ export default function HabitTracker() {
       <div className="bg-white border border-[#ded5c0] rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm space-y-5">
         
         {/* Header Bar: Title, Month Selector & Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#ede7d8] pb-4">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#112a1d] tracking-tight">
-                Habit Tracker
-              </h2>
-              <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                {habits.length} Habits
-              </span>
+        <div className="space-y-3.5 border-b border-[#ede7d8] pb-4">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-[#112a1d] tracking-tight">
+                  Habit Tracker
+                </h2>
+                <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full whitespace-nowrap">
+                  {habits.length} Habits
+                </span>
+              </div>
+              <p className="text-xs text-[#527060] mt-0.5">
+                Track your daily consistency across {daysInMonth} days of {MONTH_NAMES[selectedMonth]}.
+              </p>
             </div>
-            <p className="text-xs text-[#527060] mt-0.5">
-              Track your daily consistency across all {daysInMonth} days of {MONTH_NAMES[selectedMonth]}.
-            </p>
+
+            {isCurrentMonth && (
+              <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200 text-[11px] font-bold whitespace-nowrap shrink-0">
+                Day {currentDayNum}
+              </span>
+            )}
           </div>
 
           {/* Month Switcher & Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             {/* Month Navigator */}
-            <div className="inline-flex items-center bg-[#faf8f3] border border-[#ded5c0] rounded-xl p-1 shadow-2xs">
+            <div className="flex items-center justify-between sm:inline-flex bg-[#faf8f3] border border-[#ded5c0] rounded-xl p-1 shadow-2xs">
               <button
                 type="button"
                 onClick={handlePrevMonth}
@@ -520,7 +580,7 @@ export default function HabitTracker() {
                 </svg>
               </button>
 
-              <div className="px-3 text-center" style={{ minWidth: '130px' }}>
+              <div className="px-4 text-center min-w-[140px]">
                 <span className="text-xs sm:text-sm font-bold text-[#143323]">
                   {MONTH_NAMES[selectedMonth]} {selectedYear}
                 </span>
@@ -538,31 +598,22 @@ export default function HabitTracker() {
               </button>
             </div>
 
-            {isCurrentMonth && (
+            <div className="grid grid-cols-2 sm:flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleJumpToToday}
-                className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-900 border border-emerald-200 text-xs font-bold transition-all cursor-pointer"
-                title="Scroll directly to today's column"
+                onClick={() => setShowAddModal(true)}
+                className="px-4 py-2.5 sm:py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 active:scale-95 text-white text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer shadow-xs text-center whitespace-nowrap"
               >
-                Today: Day {currentDayNum}
+                + Add Habit
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={() => setShowAddModal(true)}
-              className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 active:scale-95 text-white text-xs font-semibold tracking-wide transition-all cursor-pointer shadow-xs"
-            >
-              + Add Habit
-            </button>
-
-            <Link
-              href="/habits/records"
-              className="px-4 py-2 rounded-xl bg-[#faf8f3] hover:bg-[#efe9d8] active:scale-95 text-[#143323] border border-[#d6cbaf] text-xs font-semibold tracking-wide transition-all cursor-pointer shadow-2xs"
-            >
-              Prev Month Records
-            </Link>
+              <Link
+                href="/habits/records"
+                className="px-4 py-2.5 sm:py-2 rounded-xl bg-[#faf8f3] hover:bg-[#efe9d8] active:scale-95 text-[#143323] border border-[#d6cbaf] text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer shadow-2xs text-center whitespace-nowrap"
+              >
+                Prev Month Records
+              </Link>
+            </div>
           </div>
         </div>
 
@@ -592,7 +643,7 @@ export default function HabitTracker() {
             </div>
           )}
 
-          {habits.map((habit) => {
+          {habits.map((habit, idx) => {
             const doneDaysCount = daysArray.filter(({ day }) => habit.checks[day]).length;
             const habitPct = Math.round((doneDaysCount / daysInMonth) * 100);
             const isExpanded = Boolean(expandedHabits[habit.id]);
@@ -601,10 +652,11 @@ export default function HabitTracker() {
             return (
               <div
                 key={habit.id}
-                className={`rounded-2xl border transition-all bg-[#fdfcf9] overflow-hidden ${
+                style={{ animationDelay: `${Math.min(idx * 35, 280)}ms` }}
+                className={`animate-habit-enter rounded-2xl border transition-all duration-300 ease-out bg-[#fdfcf9] overflow-hidden ${
                   isExpanded
-                    ? 'border-emerald-700/35 shadow-sm bg-white'
-                    : 'border-[#e5dec9] hover:border-[#cfc3a6] shadow-2xs'
+                    ? 'border-emerald-700/40 border-l-4 border-l-emerald-700 shadow-md bg-white'
+                    : 'border-[#e5dec9] hover:border-[#cfc3a6] hover:-translate-y-[1px] hover:shadow-sm shadow-2xs'
                 }`}
               >
                 {/* Card Header (Click to toggle dropdown) */}
@@ -626,7 +678,7 @@ export default function HabitTracker() {
                       }));
                     }
                   }}
-                  className="w-full px-4 py-3.5 flex items-center justify-between gap-3 cursor-pointer select-none hover:bg-[#faf7ef] transition-colors"
+                  className="w-full px-4 py-3.5 flex items-center justify-between gap-3 cursor-pointer select-none hover:bg-[#faf7ef]/70 transition-colors duration-200"
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     {/* Quick Today Check Button */}
@@ -638,25 +690,35 @@ export default function HabitTracker() {
                           handleToggleCell(habit.id, currentDayNum);
                         }}
                         title={`Mark Day ${currentDayNum}`}
-                        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all active:scale-90 cursor-pointer ${
+                        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 active:scale-90 cursor-pointer ${
                           isTodayChecked
-                            ? 'bg-emerald-700 text-white shadow-xs'
-                            : 'border-2 border-emerald-700/60 bg-white hover:border-emerald-700 text-transparent'
+                            ? 'bg-emerald-700 text-white shadow-xs animate-check-pop'
+                            : 'border-2 border-emerald-700/60 bg-white hover:border-emerald-700 hover:bg-emerald-50/50 text-transparent'
                         }`}
                       >
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.8" viewBox="0 0 24 24">
+                        <svg className="w-3.5 h-3.5 transition-transform duration-200" fill="none" stroke="currentColor" strokeWidth="2.8" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                         </svg>
                       </button>
                     )}
 
                     <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-sm text-[#112a1d] truncate">
-                          {habit.title}
-                        </span>
+                      <div className="font-semibold text-sm text-[#112a1d] leading-snug break-words">
+                        {habit.title}
+                      </div>
+
+                      <div className="flex items-center gap-2.5">
+                        {/* Subtle inline progress bar */}
+                        <div className="flex-1 h-1.5 bg-[#ede5d1] rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ease-out ${
+                              habitPct >= 70 ? 'bg-emerald-700' : 'bg-emerald-600/80'
+                            }`}
+                            style={{ width: `${Math.min(100, habitPct)}%` }}
+                          />
+                        </div>
                         <span
-                          className={`text-[11px] font-bold px-2 py-0.5 rounded-md shrink-0 ${
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded-md shrink-0 transition-colors duration-200 ${
                             habitPct >= 70
                               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                               : 'bg-[#f4efe3] text-[#527060]'
@@ -664,16 +726,6 @@ export default function HabitTracker() {
                         >
                           {doneDaysCount}/{daysInMonth} · {habitPct}%
                         </span>
-                      </div>
-
-                      {/* Subtle inline progress bar */}
-                      <div className="w-full h-1.5 bg-[#ede5d1] rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${
-                            habitPct >= 70 ? 'bg-emerald-700' : 'bg-emerald-600/75'
-                          }`}
-                          style={{ width: `${Math.min(100, habitPct)}%` }}
-                        />
                       </div>
                     </div>
                   </div>
@@ -683,7 +735,7 @@ export default function HabitTracker() {
                     <button
                       type="button"
                       onClick={(e) => handleDeleteHabit(habit.id, e)}
-                      className="w-7 h-7 rounded-lg flex items-center justify-center text-[#8e8574] hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                      className="w-7 h-7 rounded-lg flex items-center justify-center text-[#8e8574] hover:text-rose-700 hover:bg-rose-50 transition-all duration-200 active:scale-90 cursor-pointer"
                       title="Delete habit"
                     >
                       <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
@@ -692,7 +744,7 @@ export default function HabitTracker() {
                     </button>
 
                     <div
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center text-[#527060] bg-[#f6f2e8] border border-[#e5dec9] transition-transform duration-200 ${
+                      className={`w-7 h-7 rounded-lg flex items-center justify-center text-[#527060] bg-[#f6f2e8] border border-[#e5dec9] transition-all duration-300 ease-out ${
                         isExpanded ? 'rotate-180 bg-emerald-50 text-emerald-800 border-emerald-200' : ''
                       }`}
                     >
@@ -703,41 +755,47 @@ export default function HabitTracker() {
                   </div>
                 </div>
 
-                {/* Dropdown Multi-Row Days Grid (10 columns = 3 rows, fits mobile without horizontal scroll) */}
-                {isExpanded && (
-                  <div className="px-4 pb-4 pt-3 border-t border-[#ede7d8] bg-[#faf8f2]">
-                    <div className="grid grid-cols-10 gap-1.5 sm:gap-2">
-                      {daysArray.map(({ day }) => {
-                        const isChecked = Boolean(habit.checks[day]);
-                        const isTodayCell = isCurrentMonth && day === currentDayNum;
+                {/* Smooth Animated Dropdown Multi-Row Days Grid */}
+                <div
+                  className={`grid transition-all duration-300 ease-out ${
+                    isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <div className="px-4 pb-4 pt-3 border-t border-[#ede7d8] bg-[#faf8f2]">
+                      <div className="grid grid-cols-10 gap-1.5 sm:gap-2">
+                        {daysArray.map(({ day }) => {
+                          const isChecked = Boolean(habit.checks[day]);
+                          const isTodayCell = isCurrentMonth && day === currentDayNum;
 
-                        return (
-                          <button
-                            key={day}
-                            type="button"
-                            onClick={() => handleToggleCell(habit.id, day)}
-                            title={`Day ${day}${isTodayCell ? ' (Today)' : ''}`}
-                            className={`aspect-square w-full max-w-[34px] mx-auto rounded-full flex items-center justify-center text-[11px] font-semibold transition-all active:scale-90 cursor-pointer select-none ${
-                              isChecked
-                                ? 'bg-emerald-700 text-white shadow-xs'
-                                : isTodayCell
-                                ? 'border-2 border-emerald-700 bg-white text-emerald-900 font-bold'
-                                : 'border border-[#d8ceb4] bg-white text-[#527060] hover:border-emerald-700'
-                            }`}
-                          >
-                            {isChecked ? (
-                              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.8" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                              </svg>
-                            ) : (
-                              day
-                            )}
-                          </button>
-                        );
-                      })}
+                          return (
+                            <button
+                              key={day}
+                              type="button"
+                              onClick={() => handleToggleCell(habit.id, day)}
+                              title={`Day ${day}${isTodayCell ? ' (Today)' : ''}`}
+                              className={`aspect-square w-full max-w-[34px] mx-auto rounded-full flex items-center justify-center text-[11px] font-semibold transition-all duration-200 hover:scale-105 active:scale-90 cursor-pointer select-none ${
+                                isChecked
+                                  ? 'bg-emerald-700 text-white shadow-xs animate-check-pop'
+                                  : isTodayCell
+                                  ? 'border-2 border-emerald-700 bg-white text-emerald-900 font-bold ring-2 ring-emerald-200/70'
+                                  : 'border border-[#d8ceb4] bg-white text-[#527060] hover:border-emerald-700'
+                              }`}
+                            >
+                              {isChecked ? (
+                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.8" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                              ) : (
+                                day
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
-                )}
+                </div>
               </div>
             );
           })}
@@ -767,8 +825,8 @@ export default function HabitTracker() {
 
       {/* ================= ADD HABIT MODAL ================= */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in">
-          <div className="bg-white rounded-3xl border border-[#ded5c0] p-5 sm:p-6 max-w-md w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="animate-modal-in bg-white rounded-3xl border border-[#ded5c0] p-5 sm:p-6 max-w-md w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[#ede7d8] pb-3">
               <h4 className="font-bold text-base text-[#112a1d] tracking-wide">
                 Add New Habit

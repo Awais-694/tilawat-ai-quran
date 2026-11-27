@@ -280,11 +280,12 @@ export function PrevMonthRecordsClient() {
 
           {/* Read-Only Habits Percentage List */}
           <div className="space-y-2.5">
-            {filteredItems.map((item) => (
+            {filteredItems.map((item, idx) => (
               <div
                 key={item.id}
-                className={`rounded-2xl border p-3.5 sm:p-4 bg-white shadow-2xs space-y-2.5 ${
-                  item.achieved ? 'border-emerald-300/90' : 'border-[#ded5c0]'
+                style={{ animationDelay: `${Math.min(idx * 35, 280)}ms` }}
+                className={`animate-habit-enter rounded-2xl border p-3.5 sm:p-4 bg-white shadow-2xs hover:shadow-sm hover:-translate-y-[1px] transition-all duration-300 space-y-2.5 ${
+                  item.achieved ? 'border-emerald-300/90 border-l-4 border-l-emerald-700' : 'border-[#ded5c0]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">

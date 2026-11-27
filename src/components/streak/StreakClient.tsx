@@ -164,13 +164,15 @@ export function StreakClient() {
       </div>
 
       {/* Main Hero Streak Banner Card */}
-      <div className="relative overflow-hidden rounded-2xl bg-white border border-[#ded5c0] p-4 sm:p-5 shadow-sm">
-        <div className="flex items-center justify-between gap-3">
+      <div className="animate-habit-enter relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-[#fdfcf8] to-[#f5efe0]/70 border border-[#d9ceb4] p-4 sm:p-5 shadow-sm">
+        <div className="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-emerald-500/5 blur-2xl pointer-events-none" />
+
+        <div className="relative flex items-center justify-between gap-3">
           {/* Flame Icon & Display Numbers */}
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-3.5 min-w-0">
             {/* Circular Glowing Blue Flame Badge */}
             <div className="relative flex items-center justify-center shrink-0">
-              <div className="absolute -inset-1.5 rounded-full bg-gradient-to-tr from-blue-500/35 via-sky-400/25 to-blue-600/30 blur-[8px] opacity-90" />
+              <div className="absolute -inset-1.5 rounded-full bg-gradient-to-tr from-blue-500/35 via-sky-400/25 to-blue-600/30 blur-[8px] opacity-90 animate-pulse" />
               <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full p-[2px] bg-gradient-to-b from-sky-400 via-blue-500 to-indigo-600 shadow-[0_3px_14px_rgba(2,132,199,0.25)]">
                 <div className="w-full h-full rounded-full bg-white flex items-center justify-center overflow-hidden p-1.5 sm:p-2 shadow-[inset_0_1.5px_2px_rgba(255,255,255,0.9)]">
                   <img
@@ -182,17 +184,18 @@ export function StreakClient() {
               </div>
             </div>
 
-            <div className="space-y-0.5">
+            <div className="space-y-1 min-w-0">
               <div className="flex items-baseline gap-2">
-                <span className="font-display text-3xl sm:text-4xl font-bold text-[#112a1d] tracking-tight leading-none">
+                <span className="font-display text-3xl sm:text-4xl font-extrabold text-[#112a1d] tracking-tight leading-none">
                   {currentStreak}
                 </span>
-                <span className="font-display text-base font-semibold text-[#25523b] tracking-tight leading-none">
+                <span className="font-display text-base font-bold text-[#25523b] tracking-tight leading-none">
                   {currentStreak === 1 ? "Day Streak" : "Days Streak"}
                 </span>
               </div>
-              <div className="text-xs text-[#527060] font-medium">
-                Personal Best: <span className="font-semibold text-[#112a1d]">{longestStreak} {longestStreak === 1 ? "day" : "days"}</span>
+              <div className="inline-flex items-center gap-1.5 text-[11px] text-[#527060] font-medium bg-white/80 border border-[#e5dec9] px-2.5 py-0.5 rounded-full">
+                <span>Personal Best:</span>
+                <span className="font-bold text-[#112a1d]">{longestStreak} {longestStreak === 1 ? "day" : "days"}</span>
               </div>
             </div>
           </div>
@@ -200,38 +203,46 @@ export function StreakClient() {
           {/* Quick CTA to start reciting */}
           <Link
             href="/surahs"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-sm active:scale-95 transition-all shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-xs tracking-wide shadow-sm active:scale-95 transition-all duration-200 shrink-0 group"
           >
-            <span>📖</span>
             <span>Recite</span>
+            <svg className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="2.4" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+            </svg>
           </Link>
         </div>
 
         {/* 3 Summary KPIs this week */}
-        <div className="grid grid-cols-3 gap-2 mt-3.5 pt-3 border-t border-[#ede7d8]">
-          <div className="bg-[#fbf9f3] border border-[#e5ded0] rounded-xl p-2.5 text-center">
-            <span className="text-[10px] text-[#527060] font-medium block">
+        <div className="grid grid-cols-3 gap-2.5 mt-4 pt-3.5 border-t border-[#e8e0cc]">
+          <div className="bg-white/90 border border-[#e5ded0] rounded-2xl p-2.5 sm:p-3 text-center shadow-2xs hover:-translate-y-0.5 hover:shadow-xs transition-all duration-200">
+            <span className="text-[10px] text-[#627d6e] uppercase tracking-wider font-bold block">
               Time
             </span>
-            <span className="font-display text-sm sm:text-base font-bold text-[#112a1d] mt-0.5 block">
+            <span className="font-display text-sm sm:text-base font-extrabold text-[#112a1d] mt-1 block">
               {formatTimeSpent(weekStats.totalSeconds)}
             </span>
           </div>
 
-          <div className="bg-[#fbf9f3] border border-[#e5ded0] rounded-xl p-2.5 text-center">
-            <span className="text-[10px] text-[#527060] font-medium block">
+          <div className="bg-white/90 border border-[#e5ded0] rounded-2xl p-2.5 sm:p-3 text-center shadow-2xs hover:-translate-y-0.5 hover:shadow-xs transition-all duration-200">
+            <span className="text-[10px] text-[#627d6e] uppercase tracking-wider font-bold block">
               Active Days
             </span>
-            <span className="font-display text-sm sm:text-base font-bold text-emerald-900 mt-0.5 block">
+            <span className="font-display text-sm sm:text-base font-extrabold text-emerald-900 mt-1 block">
               {weekStats.daysActive} / 7
             </span>
+            <div className="w-full h-1 bg-[#ede5d1] rounded-full overflow-hidden mt-1.5">
+              <div
+                className="h-full bg-emerald-700 rounded-full transition-all duration-500 ease-out"
+                style={{ width: `${Math.min(100, Math.round((weekStats.daysActive / 7) * 100))}%` }}
+              />
+            </div>
           </div>
 
-          <div className="bg-[#fbf9f3] border border-[#e5ded0] rounded-xl p-2.5 text-center">
-            <span className="text-[10px] text-[#527060] font-medium block">
+          <div className="bg-white/90 border border-[#e5ded0] rounded-2xl p-2.5 sm:p-3 text-center shadow-2xs hover:-translate-y-0.5 hover:shadow-xs transition-all duration-200">
+            <span className="text-[10px] text-[#627d6e] uppercase tracking-wider font-bold block">
               Words
             </span>
-            <span className="font-display text-sm sm:text-base font-bold text-[#112a1d] mt-0.5 block">
+            <span className="font-display text-sm sm:text-base font-extrabold text-[#112a1d] mt-1 block">
               {weekStats.totalWords}
             </span>
           </div>

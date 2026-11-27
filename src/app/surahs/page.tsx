@@ -3,141 +3,18 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { SURAHS_META } from "@/lib/quran/data";
 import { SurahListItem } from "@/components/common/SurahListItem";
 import { VoiceSearchBar } from "@/components/common/VoiceSearchBar";
-import { normalizeArabic } from "@/lib/quran/normalize";
-
-function normalizeEnglishSearch(str: string): string {
-  return str
-    .toLowerCase()
-    .replace(/\b(surah|surath|surat|sura|soorah|sorah|suarh)\b/gi, "")
-    .replace(/^(al|an|ar|as|ash|at|az|ad|adh|aj|akh|al-|an-|ar-|as-|ash-|at-|az-|ad-)\s*/i, "")
-    .replace(/h\b/g, "") // e.g. baqarah -> baqara, fatihah -> fatiha, sajdah -> sajda
-    .replace(/[^a-z0-9]/g, "")
-    .replace(/aa/g, "a")
-    .replace(/ee/g, "i")
-    .replace(/oo/g, "u")
-    .replace(/ii/g, "i")
-    .replace(/uu/g, "u")
-    .replace(/yasin/g, "yasin")
-    .replace(/yaseen/g, "yasin");
-}
-
-function parseSurahAndAyahQuery(rawQuery: string): {
-  surahQuery: string;
-  ayahNumber: number | null;
-} {
-  const trimmed = rawQuery.trim();
-  if (!trimmed) return { surahQuery: "", ayahNumber: null };
-
-  // 1. Check "36:33" or "36/33" or "36-33"
-  const colonMatch = trimmed.match(/^(\d{1,3})\s*[:/-]\s*(\d{1,3})$/);
-  if (colonMatch) {
-    return {
-      surahQuery: colonMatch[1],
-      ayahNumber: parseInt(colonMatch[2], 10),
-    };
-  }
-
-  // 2. Check explicit "ayat/ayah/verse [no/number/#] N" anywhere in the string
-  // e.g. "surah yaseen ayat no 33", "surath yaseen ayat 33", "ayat 33 surah yaseen"
-  const explicitAyahMatch = trimmed.match(
-    /\b(?:ayat|ayah|aayat|aya|verse|ayat\s*no\.?|ayah\s*no\.?|ayat\s*number|ayah\s*number|no\.?|number|#)\s*(?:no\.?|number|#|:|-)?\s*(\d{1,3})\b/i
-  );
-  if (explicitAyahMatch) {
-    const ayahNum = parseInt(explicitAyahMatch[1], 10);
-    const cleanedSurah = trimmed
-      .replace(explicitAyahMatch[0], " ")
-      .replace(/\b(surah|surath|surat|sura|soorah|sorah|suarh|ayat|ayah|aayat|aya|verse|no|number)\b/gi, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    if (cleanedSurah) {
-      return {
-        surahQuery: cleanedSurah,
-        ayahNumber: ayahNum,
-      };
-    }
-  }
-
-  // 3. Check "<surah name or number> <ayah number>" at the end
-  // e.g. "yaseen 33", "surah yaseen 33", "al baqarah 255", "36 33"
-  const cleanedTokens = trimmed
-    .replace(/\b(surah|surath|surat|sura|soorah|sorah|suarh|ayat|ayah|aayat|aya|verse|no\.?|number|#)\b/gi, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  const trailingNumMatch = cleanedTokens.match(/^(.+?)\s+(\d{1,3})$/);
-  if (trailingNumMatch) {
-    const surahPart = trailingNumMatch[1].trim();
-    const ayahNum = parseInt(trailingNumMatch[2], 10);
-    if (surahPart && ayahNum > 0) {
-      return {
-        surahQuery: surahPart,
-        ayahNumber: ayahNum,
-      };
-    }
-  }
-
-  return { surahQuery: trimmed, ayahNumber: null };
-}
+import { filterSurahsByQuery } from "@/lib/quran/surahSearch";
 
 export default function SurahsPage() {
   const router = useRouter();
   const [query, setQuery] = useState("");
 
-  const { surahQuery, ayahNumber } = useMemo(
-    () => parseSurahAndAyahQuery(query),
+  const { filteredSurahs, ayahNumber } = useMemo(
+    () => filterSurahsByQuery(query),
     [query]
   );
-
-  const filteredSurahs = useMemo(() => {
-    const q = surahQuery.trim().toLowerCase();
-    if (!q) return SURAHS_META;
-
-    const isNum = /^\d+$/.test(q);
-    const normQ = normalizeArabic(q);
-    const normSearch = normalizeEnglishSearch(q);
-
-    return SURAHS_META.filter((m) => {
-      // 1. Check number (exact if ayahNumber is specified, or prefix otherwise)
-      if (isNum) {
-        if (ayahNumber !== null) {
-          return m.number === parseInt(q, 10);
-        }
-        if (m.number === parseInt(q, 10) || String(m.number).startsWith(q)) {
-          return true;
-        }
-      }
-
-      // 2. Check transliterated English name with smart article & vowel normalization
-      const cleanName = m.name.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const cleanQ = q.replace(/[^a-z0-9]/g, "");
-      const normName = normalizeEnglishSearch(m.name);
-
-      if (
-        m.name.toLowerCase().includes(q) ||
-        (cleanQ && cleanName.includes(cleanQ)) ||
-        (normSearch && normName.includes(normSearch)) ||
-        (normSearch && normSearch.includes(normName) && normName.length >= 3)
-      ) {
-        return true;
-      }
-
-      // 3. Check English translation (e.g. "The Cow", "Mankind", "The Opening")
-      if (m.translation.toLowerCase().includes(q)) {
-        return true;
-      }
-
-      // 4. Check Arabic Name (normalized tashkeel-free)
-      if (normQ && normalizeArabic(m.arabicName).includes(normQ)) {
-        return true;
-      }
-
-      return false;
-    });
-  }, [surahQuery, ayahNumber]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && filteredSurahs.length > 0) {

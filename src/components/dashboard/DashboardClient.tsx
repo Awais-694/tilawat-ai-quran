@@ -236,119 +236,99 @@ export function DashboardClient() {
         </div>
       </div>
 
-      {/* Four Main Modes All on a Single Horizontal Line */}
-      <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5">
-        {/* Mode 1: Recite with Mic */}
+      {/* Four Main Modes — Compact Single-Row Circular Medallions (2s smooth ring rotation on open/refresh) */}
+      <div className="grid grid-cols-4 gap-1.5 sm:gap-3 py-1">
+        {/* Mode 1: Recite */}
         <Link
           href="/surahs"
-          className="group relative overflow-hidden rounded-2xl bg-gradient-to-b from-white to-[#f4fbf6] border border-emerald-200/90 hover:border-emerald-600 p-2 sm:p-3 shadow-2xs hover:shadow-md active:scale-95 transition-all flex flex-col items-center justify-between text-center gap-1.5 cursor-pointer"
+          className="group flex flex-col items-center text-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
         >
-          <div className="absolute top-0 left-0 right-0 h-1 bg-emerald-600 group-hover:h-1.5 transition-all" />
-
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-emerald-50 border border-emerald-200/80 text-emerald-800 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 group-hover:bg-emerald-700 group-hover:text-white transition-all mt-0.5">
-            <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 100-6 3 3 0 000 6z" />
-            </svg>
-          </div>
-
-          <div className="w-full min-w-0">
-            <div className="font-bold text-[11px] sm:text-xs md:text-sm text-[#112a1d] group-hover:text-emerald-900 transition-colors truncate">
-              Recite
-            </div>
-            <div className="text-[9px] sm:text-[10px] text-emerald-700 font-extrabold uppercase tracking-wider hidden xs:block truncate">
-              AI Mic
+          <div className="relative w-[68px] h-[68px] sm:w-[84px] sm:h-[84px] flex items-center justify-center">
+            <div className="absolute inset-0 rounded-full border-2 border-dashed border-emerald-500/70 animate-orbit-2s pointer-events-none" />
+            <div className="w-[60px] h-[60px] sm:w-[74px] sm:h-[74px] rounded-full bg-gradient-to-b from-white to-[#edf8f1] border border-emerald-200 group-hover:border-emerald-600 shadow-xs group-hover:shadow-md group-hover:scale-105 transition-all duration-300 flex flex-col items-center justify-center p-1">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-emerald-700 group-hover:bg-emerald-800 text-white flex items-center justify-center transition-colors">
+                <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 100-6 3 3 0 000 6z" />
+                </svg>
+              </div>
+              <span className="text-[9px] sm:text-[10px] font-bold text-emerald-800 mt-0.5 leading-none">
+                AI Mic
+              </span>
             </div>
           </div>
-
-          <span className="w-full py-1 px-1 rounded-lg bg-emerald-700 group-hover:bg-emerald-800 text-white font-bold text-[10px] sm:text-xs flex items-center justify-center gap-0.5 shadow-2xs transition-all">
-            <span>Recite</span>
-            <span className="group-hover:translate-x-0.5 transition-transform text-[9px] sm:text-[10px]">→</span>
+          <span className="font-bold text-[11px] sm:text-xs text-[#112a1d] group-hover:text-emerald-900 transition-colors">
+            Recite
           </span>
         </Link>
 
-        {/* Mode 2: Simple Quran Reader */}
+        {/* Mode 2: 16-Line */}
         <Link
           href="/read"
-          className="group relative overflow-hidden rounded-2xl bg-gradient-to-b from-white to-[#fdfaf2] border border-amber-200/90 hover:border-amber-600 p-2 sm:p-3 shadow-2xs hover:shadow-md active:scale-95 transition-all flex flex-col items-center justify-between text-center gap-1.5 cursor-pointer"
+          className="group flex flex-col items-center text-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
         >
-          <div className="absolute top-0 left-0 right-0 h-1 bg-amber-600 group-hover:h-1.5 transition-all" />
-
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-[#fff8eb] border border-[#f59e0b]/40 text-amber-800 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 group-hover:bg-amber-800 group-hover:text-white transition-all mt-0.5">
-            <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-            </svg>
-          </div>
-
-          <div className="w-full min-w-0">
-            <div className="font-bold text-[11px] sm:text-xs md:text-sm text-[#112a1d] group-hover:text-amber-900 transition-colors truncate">
-              16-Line
-            </div>
-            <div className="text-[9px] sm:text-[10px] text-amber-800 font-extrabold uppercase tracking-wider hidden xs:block truncate">
-              Mushaf
+          <div className="relative w-[68px] h-[68px] sm:w-[84px] sm:h-[84px] flex items-center justify-center">
+            <div className="absolute inset-0 rounded-full border-2 border-dashed border-amber-500/70 animate-orbit-2s pointer-events-none" />
+            <div className="w-[60px] h-[60px] sm:w-[74px] sm:h-[74px] rounded-full bg-gradient-to-b from-white to-[#fdf7eb] border border-amber-200 group-hover:border-amber-700 shadow-xs group-hover:shadow-md group-hover:scale-105 transition-all duration-300 flex flex-col items-center justify-center p-1">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-amber-800 group-hover:bg-amber-900 text-white flex items-center justify-center transition-colors">
+                <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+              </div>
+              <span className="text-[9px] sm:text-[10px] font-bold text-amber-800 mt-0.5 leading-none">
+                Mushaf
+              </span>
             </div>
           </div>
-
-          <span className="w-full py-1 px-1 rounded-lg bg-amber-800 group-hover:bg-amber-900 text-white font-bold text-[10px] sm:text-xs flex items-center justify-center gap-0.5 shadow-2xs transition-all">
-            <span>Read</span>
-            <span className="group-hover:translate-x-0.5 transition-transform text-[9px] sm:text-[10px]">→</span>
+          <span className="font-bold text-[11px] sm:text-xs text-[#112a1d] group-hover:text-amber-900 transition-colors">
+            16-Line
           </span>
         </Link>
 
-        {/* Mode 3: Tajweed Quran PDF */}
+        {/* Mode 3: Tajweed */}
         <Link
           href="/tajweed"
-          className="group relative overflow-hidden rounded-2xl bg-gradient-to-b from-white to-[#f0fdfa] border border-teal-200/90 hover:border-teal-600 p-2 sm:p-3 shadow-2xs hover:shadow-md active:scale-95 transition-all flex flex-col items-center justify-between text-center gap-1.5 cursor-pointer"
+          className="group flex flex-col items-center text-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
         >
-          <div className="absolute top-0 left-0 right-0 h-1 bg-teal-600 group-hover:h-1.5 transition-all" />
-
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-[#ecfdf5] border border-teal-300/70 text-teal-800 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 group-hover:bg-teal-700 group-hover:text-white transition-all mt-0.5">
-            <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 10h6m-6 3h4" />
-            </svg>
-          </div>
-
-          <div className="w-full min-w-0">
-            <div className="font-bold text-[11px] sm:text-xs md:text-sm text-[#112a1d] group-hover:text-teal-900 transition-colors truncate">
-              Tajweed
-            </div>
-            <div className="text-[9px] sm:text-[10px] text-teal-800 font-extrabold uppercase tracking-wider hidden xs:block truncate">
-              Color PDF
+          <div className="relative w-[68px] h-[68px] sm:w-[84px] sm:h-[84px] flex items-center justify-center">
+            <div className="absolute inset-0 rounded-full border-2 border-dashed border-teal-500/70 animate-orbit-2s pointer-events-none" />
+            <div className="w-[60px] h-[60px] sm:w-[74px] sm:h-[74px] rounded-full bg-gradient-to-b from-white to-[#eefcf9] border border-teal-200 group-hover:border-teal-700 shadow-xs group-hover:shadow-md group-hover:scale-105 transition-all duration-300 flex flex-col items-center justify-center p-1">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-teal-700 group-hover:bg-teal-800 text-white flex items-center justify-center transition-colors">
+                <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 10h6m-6 3h4" />
+                </svg>
+              </div>
+              <span className="text-[9px] sm:text-[10px] font-bold text-teal-800 mt-0.5 leading-none">
+                Color
+              </span>
             </div>
           </div>
-
-          <span className="w-full py-1 px-1 rounded-lg bg-teal-700 group-hover:bg-teal-800 text-white font-bold text-[10px] sm:text-xs flex items-center justify-center gap-0.5 shadow-2xs transition-all">
-            <span>Tajweed</span>
-            <span className="group-hover:translate-x-0.5 transition-transform text-[9px] sm:text-[10px]">→</span>
+          <span className="font-bold text-[11px] sm:text-xs text-[#112a1d] group-hover:text-teal-900 transition-colors">
+            Tajweed
           </span>
         </Link>
 
-        {/* Mode 4: Quran Translation & Tafseer */}
+        {/* Mode 4: Tarjama */}
         <Link
           href="/tarjama"
-          className="group relative overflow-hidden rounded-2xl bg-gradient-to-b from-white to-[#ecfdf5] border border-emerald-250 hover:border-emerald-700 p-2 sm:p-3 shadow-2xs hover:shadow-md active:scale-95 transition-all flex flex-col items-center justify-between text-center gap-1.5 cursor-pointer"
+          className="group flex flex-col items-center text-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
         >
-          <div className="absolute top-0 left-0 right-0 h-1 bg-[#165b38] group-hover:h-1.5 transition-all" />
-
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-[#f0fdf4] border border-emerald-300/70 text-emerald-800 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 group-hover:bg-[#165b38] group-hover:text-white transition-all mt-0.5">
-            <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3 5h4M5 3v4m10 9h6m-3-3v6" />
-            </svg>
-          </div>
-
-          <div className="w-full min-w-0">
-            <div className="font-bold text-[11px] sm:text-xs md:text-sm text-[#112a1d] group-hover:text-emerald-900 transition-colors truncate">
-              Tarjama
-            </div>
-            <div className="text-[9px] sm:text-[10px] text-emerald-850 font-extrabold uppercase tracking-wider hidden xs:block truncate">
-              Urdu
+          <div className="relative w-[68px] h-[68px] sm:w-[84px] sm:h-[84px] flex items-center justify-center">
+            <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#165b38]/70 animate-orbit-2s pointer-events-none" />
+            <div className="w-[60px] h-[60px] sm:w-[74px] sm:h-[74px] rounded-full bg-gradient-to-b from-white to-[#eefaf2] border border-emerald-200 group-hover:border-[#165b38] shadow-xs group-hover:shadow-md group-hover:scale-105 transition-all duration-300 flex flex-col items-center justify-center p-1">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#165b38] group-hover:bg-[#114b2d] text-white flex items-center justify-center transition-colors">
+                <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 5h4M5 3v4m10 9h6m-3-3v6" />
+                </svg>
+              </div>
+              <span className="text-[9px] sm:text-[10px] font-bold text-[#165b38] mt-0.5 leading-none">
+                Urdu
+              </span>
             </div>
           </div>
-
-          <span className="w-full py-1 px-1 rounded-lg bg-[#165b38] group-hover:bg-[#114b2d] text-white font-bold text-[10px] sm:text-xs flex items-center justify-center gap-0.5 shadow-2xs transition-all">
-            <span>Tarjama</span>
-            <span className="group-hover:translate-x-0.5 transition-transform text-[9px] sm:text-[10px]">→</span>
+          <span className="font-bold text-[11px] sm:text-xs text-[#112a1d] group-hover:text-emerald-900 transition-colors">
+            Tarjama
           </span>
         </Link>
       </div>

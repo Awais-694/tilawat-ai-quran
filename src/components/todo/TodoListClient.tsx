@@ -622,7 +622,7 @@ export function TodoListClient() {
         <div className="space-y-5">
           
           {/* 1. TOP PRIORITIES (UPER) */}
-          <div className="border border-[#ded5c0] rounded-2xl bg-[#fcfbf8] p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between space-y-3.5">
+          <div className="animate-habit-enter border border-[#ded5c0] rounded-2xl bg-[#fcfbf8] p-3.5 sm:p-4 shadow-xs flex flex-col justify-between space-y-3.5">
             <div className="space-y-3">
               {/* Clean Modern Header */}
               <div className="flex items-center justify-between gap-2 border-b border-[#ede7d8] pb-3">
@@ -642,7 +642,7 @@ export function TodoListClient() {
                   </div>
                 </div>
 
-                <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full shrink-0">
+                <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">
                   {data.priorities.filter((p) => p.completed).length} / {data.priorities.length} Focus
                 </span>
               </div>
@@ -650,7 +650,7 @@ export function TodoListClient() {
               {/* Priorities List */}
               <div className="space-y-2 max-h-[280px] overflow-y-auto pr-0.5">
                 {data.priorities.length === 0 ? (
-                  <div className="bg-white border border-dashed border-[#ded5c0] rounded-xl p-4 text-center space-y-3">
+                  <div className="bg-white border border-dashed border-[#d6cbaf] rounded-xl p-4 text-center space-y-3">
                     <div className="space-y-1">
                       <p className="font-bold text-xs sm:text-sm text-[#143323]">
                         No priority goals set yet
@@ -660,13 +660,14 @@ export function TodoListClient() {
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap justify-center gap-1.5 pt-1">
-                      {QUICK_PRIORITY_SUGGESTIONS.map((sug) => (
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap justify-center gap-2 pt-1">
+                      {QUICK_PRIORITY_SUGGESTIONS.map((sug, idx) => (
                         <button
                           key={sug}
                           type="button"
                           onClick={() => handleAddPriority(undefined, sug)}
-                          className="px-2.5 py-1.5 rounded-lg border border-[#ded5c0] bg-[#faf8f3] hover:bg-emerald-50 hover:border-emerald-300 text-[11px] font-semibold text-[#143323] transition-all cursor-pointer active:scale-95"
+                          style={{ animationDelay: `${idx * 40}ms` }}
+                          className="animate-habit-enter px-3 py-2 rounded-xl border border-[#ded5c0] bg-[#faf8f3] hover:bg-emerald-50 hover:border-emerald-300 hover:-translate-y-0.5 hover:shadow-xs text-xs font-semibold text-[#143323] transition-all duration-200 cursor-pointer active:scale-95"
                         >
                           + {sug}
                         </button>
@@ -674,13 +675,14 @@ export function TodoListClient() {
                     </div>
                   </div>
                 ) : (
-                  data.priorities.map((item) => (
+                  data.priorities.map((item, idx) => (
                     <div
                       key={item.id}
-                      className={`group flex items-center justify-between p-2.5 sm:p-3 rounded-xl border transition-all ${
+                      style={{ animationDelay: `${idx * 35}ms` }}
+                      className={`animate-habit-enter group flex items-center justify-between p-2.5 sm:p-3 rounded-xl border transition-all duration-200 ${
                         item.completed
                           ? "bg-emerald-50/50 border-emerald-200 text-[#527060]"
-                          : "bg-white hover:bg-[#faf8f3] border-[#ded5c0] hover:border-emerald-300 shadow-2xs"
+                          : "bg-white hover:bg-[#faf8f3] border-[#ded5c0] hover:border-emerald-300 hover:-translate-y-[1px] shadow-2xs"
                       }`}
                     >
                       <div
@@ -690,7 +692,7 @@ export function TodoListClient() {
                         <div
                           className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all duration-200 ${
                             item.completed
-                              ? "bg-emerald-600 border-emerald-600 text-white shadow-2xs"
+                              ? "bg-emerald-600 border-emerald-600 text-white shadow-2xs animate-check-pop"
                               : "border-[#c4ba9f] bg-white group-hover:border-emerald-600"
                           }`}
                         >
